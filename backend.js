@@ -2379,26 +2379,34 @@
       console.warn("[backend] Startup recovery:",message);
     }
   }
+  let startupFinishRequested=false;
   function finishStartup(showAuth) {
-    const root = $("#app-screen");
-    const auth = $("#auth-screen");
-    const boot = $("#boot-screen");
-    if (showAuth) {
-      if (root) root.classList.add("hidden");
-      if (auth) auth.classList.remove("hidden");
-    } else {
-      if (auth) auth.classList.add("hidden");
-      if (root) root.classList.remove("hidden");
-    }
-    if (boot && !boot.hidden) {
-      boot.classList.add("is-leaving");
-      window.setTimeout(()=>{
-        boot.hidden=true;
-        boot.classList.remove("is-leaving");
-      },460);
-    }
-    if (document.body) document.body.classList.remove("wa-booting");
-    try { window.dispatchEvent(new Event("wa-startup-finished")); } catch (_) {}
+    if(startupFinishRequested)return;
+    startupFinishRequested=true;
+    const finish=()=>{
+      const root=$("#app-screen");
+      const auth=$("#auth-screen");
+      const boot=$("#boot-screen");
+      if(showAuth){
+        if(root)root.classList.add("hidden");
+        if(auth)auth.classList.remove("hidden");
+      }else{
+        if(auth)auth.classList.add("hidden");
+        if(root)root.classList.remove("hidden");
+      }
+      if(boot&&!boot.hidden){
+        boot.classList.add("is-leaving");
+        window.setTimeout(()=>{
+          boot.hidden=true;
+          boot.classList.remove("is-leaving");
+        },520);
+      }
+      if(document.body)document.body.classList.remove("wa-booting");
+      try{window.dispatchEvent(new Event("wa-startup-finished"));}catch(_){}
+    };
+    const started=Number(window.__waBootStartedAt)||performance.now();
+    const elapsed=Math.max(0,performance.now()-started);
+    window.setTimeout(finish,Math.max(0,900-elapsed));
   }
   async function bootstrap(){
     if(!db){
