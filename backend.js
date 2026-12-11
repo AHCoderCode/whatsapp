@@ -682,7 +682,7 @@
         db.from("aeroshell_friend_requests").select("id,requester_id,recipient_id,status,created_at,responded_at").or("requester_id.eq."+me.id+",recipient_id.eq."+me.id).order("created_at",{ascending:false}).limit(300),
         db.from("aeroshell_group_members").select("group_id,role").eq("user_id",me.id),
         db.from("aeroshell_messages").select("id,sender_id,recipient_id,group_id,body,message_type,created_at,edited_at,attachment_name,attachment_path,attachment_mime,attachment_size,voice_duration_ms,reply_to_message_id,forwarded_from_message_id").or("sender_id.eq."+me.id+",recipient_id.eq."+me.id).order("created_at",{ascending:true}).limit(800),
-        db.from("aeroshell_calls").select("id,caller_id,callee_id,status,created_at,media_type").or("caller_id.eq."+me.id+",callee_id.eq."+me.id).order("created_at",{ascending:false}).limit(100),
+        db.from("aeroshell_calls").select("id,caller_id,callee_id,status,created_at,media_type").or("caller_id.eq."+me.id+",callee_id.eq."+me.id).order("created_at",{ascending:false}).limit(500),
         db.from("whatsapp_statuses").select("id,user_id,text,created_at,expires_at").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(200),
         db.from("whatsapp_channels").select("id,name,description,created_by,created_at").order("created_at",{ascending:false}).limit(100),
         db.from("whatsapp_channel_posts").select("id,channel_id,author_id,body,created_at").order("created_at",{ascending:false}).limit(500),
@@ -1301,6 +1301,27 @@
     if (chat.type === "group") return "groups/"+chat.id+"/"+me.id+"/"+nonce+"-"+fileName;
     return "direct/"+me.id+"/"+chat.id+"/"+nonce+"-"+fileName;
   }
+  const ATTACHMENT_MESSAGE_COLUMNS="id,sender_id,recipient_id,group_id,body,message_type,created_at,edited_at,attachment_name,attachment_path,attachment_mime,attachment_size,voice_duration_ms,reply_to_message_id,forwarded_from_message_id";
+  const WA_ATTACHMENT_STATE_UNKNOWN="WA_ATTACHMENT_STATE_UNKNOWN";
+  async function insertStoredAttachmentMessage(row) {
+    const inserted=await db.from("aeroshell_messages").insert(row).select(ATTACHMENT_MESSAGE_COLUMNS).single();
+    if(!inserted.error&&inserted.data)return inserted.data;
+
+    // A timed-out PostgREST response does not prove the insert was rolled back.
+    // Reconcile by the unique object path before deciding whether it is safe to
+    // remove the uploaded object.
+    const reconciled=await db.from("aeroshell_messages").select(ATTACHMENT_MESSAGE_COLUMNS)
+      .eq("sender_id",row.sender_id).eq("attachment_path",row.attachment_path).maybeSingle();
+    if(reconciled.data)return reconciled.data;
+    if(reconciled.error){
+      const uncertain=new Error("The file was uploaded, but WhatsApp could not verify whether its message was saved. The uploaded file was kept safely. Refresh this conversation before retrying.");
+      uncertain.code=WA_ATTACHMENT_STATE_UNKNOWN;
+      uncertain.cause=reconciled.error;
+      throw uncertain;
+    }
+    throw inserted.error||new Error("The attachment message was not saved.");
+  }
+
   async function uploadStoredAttachment(blobOrFile, options) {
     const me=getUser(), chat=options.chatId?getChatById(options.chatId):currentSelectedChat();
     const isVoice=options.type==="voice";
@@ -1328,15 +1349,15 @@
         attachment_size:uploadFile.size
       };
       if(isVoice)row.voice_duration_ms=Math.max(1,Math.min(120000,Math.round(options.durationMs||1000)));
-      const {data,error}=await db.from("aeroshell_messages").insert(row)
-        .select("id,sender_id,recipient_id,group_id,body,message_type,created_at,edited_at,attachment_name,attachment_path,attachment_mime,attachment_size,voice_duration_ms,reply_to_message_id,forwarded_from_message_id").single();
-      if(error)throw error;
+      const data=await insertStoredAttachmentMessage(row);
       if(data){insertMessageIntoUI(data);void dispatchServerPush("notify-message",{messageId:data.id});}
       if(!isVoice)say("Attachment sent.");
       else say("Voice message sent.");
       return true;
     }catch(error){
-      try{await db.storage.from(ATTACHMENT_BUCKET).remove([path]);}catch(_){}
+      if(error.code!==WA_ATTACHMENT_STATE_UNKNOWN){
+        try{await db.storage.from(ATTACHMENT_BUCKET).remove([path]);}catch(_){}
+      }
       say(safeError(error,"Attachment upload failed. Check your connection and try again."));
       return false;
     }
@@ -1376,12 +1397,12 @@
               message_type:"file",attachment_path:path,attachment_name:filename,
               attachment_mime:mime,attachment_size:Number(file.size)
             };
-            const {data,error}=await db.from("aeroshell_messages").insert(row)
-              .select("id,sender_id,recipient_id,group_id,body,message_type,created_at,edited_at,attachment_name,attachment_path,attachment_mime,attachment_size,voice_duration_ms,reply_to_message_id,forwarded_from_message_id").single();
-            if(error)throw error;
+            const data=await insertStoredAttachmentMessage(row);
             if(data){insertMessageIntoUI(data);void dispatchServerPush("notify-message",{messageId:data.id});}
           }catch(error){
-            try{await db.storage.from(ATTACHMENT_BUCKET).remove([path]);}catch(_){}
+            if(error.code!==WA_ATTACHMENT_STATE_UNKNOWN){
+              try{await db.storage.from(ATTACHMENT_BUCKET).remove([path]);}catch(_){}
+            }
             throw error;
           }
         }
