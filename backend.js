@@ -681,7 +681,7 @@
         db.from("aeroshell_profiles").select("id,username,display_name,about,custom_number,avatar_data,created_at").eq("id",me.id).maybeSingle(),
         db.from("aeroshell_friend_requests").select("id,requester_id,recipient_id,status,created_at,responded_at").or("requester_id.eq."+me.id+",recipient_id.eq."+me.id).order("created_at",{ascending:false}).limit(300),
         db.from("aeroshell_group_members").select("group_id,role").eq("user_id",me.id),
-        db.from("aeroshell_messages").select("id,sender_id,recipient_id,group_id,body,message_type,created_at,edited_at,attachment_name,attachment_path,attachment_mime,attachment_size,voice_duration_ms,reply_to_message_id,forwarded_from_message_id").or("sender_id.eq."+me.id+",recipient_id.eq."+me.id).order("created_at",{ascending:true}).limit(800),
+        db.from("aeroshell_messages").select("id,sender_id,recipient_id,group_id,body,message_type,created_at,edited_at,attachment_name,attachment_path,attachment_mime,attachment_size,voice_duration_ms,reply_to_message_id,forwarded_from_message_id").or("sender_id.eq."+me.id+",recipient_id.eq."+me.id).order("created_at",{ascending:false}).limit(800),
         db.from("aeroshell_calls").select("id,caller_id,callee_id,status,created_at,media_type").or("caller_id.eq."+me.id+",callee_id.eq."+me.id).order("created_at",{ascending:false}).limit(500),
         db.from("whatsapp_statuses").select("id,user_id,text,created_at,expires_at").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(200),
         db.from("whatsapp_channels").select("id,name,description,created_by,created_at").order("created_at",{ascending:false}).limit(100),
@@ -728,7 +728,7 @@
         const [g,m,gm]=await Promise.all([
           db.from("aeroshell_groups").select("id,name,avatar_data,created_by,updated_at,description").in("id",groupIds).order("updated_at",{ascending:false}),
           db.from("aeroshell_group_members").select("group_id,user_id,role").in("group_id",groupIds),
-          db.from("aeroshell_messages").select("id,sender_id,recipient_id,group_id,body,message_type,created_at,edited_at,attachment_name,attachment_path,attachment_mime,attachment_size,voice_duration_ms,reply_to_message_id,forwarded_from_message_id").in("group_id",groupIds).order("created_at",{ascending:true}).limit(800)
+          db.from("aeroshell_messages").select("id,sender_id,recipient_id,group_id,body,message_type,created_at,edited_at,attachment_name,attachment_path,attachment_mime,attachment_size,voice_duration_ms,reply_to_message_id,forwarded_from_message_id").in("group_id",groupIds).order("created_at",{ascending:false}).limit(800)
         ]);
         const groupFeeds=[g,m,gm];
         if(groupFeeds.some(result=>result&&result.error&&isNetworkFailure(result.error))){
@@ -1310,14 +1310,17 @@
     // A timed-out PostgREST response does not prove the insert was rolled back.
     // Reconcile by the unique object path before deciding whether it is safe to
     // remove the uploaded object.
-    const reconciled=await db.from("aeroshell_messages").select(ATTACHMENT_MESSAGE_COLUMNS)
-      .eq("sender_id",row.sender_id).eq("attachment_path",row.attachment_path).maybeSingle();
-    if(reconciled.data)return reconciled.data;
-    if(reconciled.error){
-      const uncertain=new Error("The file was uploaded, but WhatsApp could not verify whether its message was saved. The uploaded file was kept safely. Refresh this conversation before retrying.");
-      uncertain.code=WA_ATTACHMENT_STATE_UNKNOWN;
-      uncertain.cause=reconciled.error;
-      throw uncertain;
+    for(let attempt=0;attempt<3;attempt++){
+      const reconciled=await db.from("aeroshell_messages").select(ATTACHMENT_MESSAGE_COLUMNS)
+        .eq("sender_id",row.sender_id).eq("attachment_path",row.attachment_path).maybeSingle();
+      if(reconciled.data)return reconciled.data;
+      if(reconciled.error){
+        const uncertain=new Error("The file was uploaded, but WhatsApp could not verify whether its message was saved. The uploaded file was kept safely. Refresh this conversation before retrying.");
+        uncertain.code=WA_ATTACHMENT_STATE_UNKNOWN;
+        uncertain.cause=reconciled.error;
+        throw uncertain;
+      }
+      if(attempt<2)await new Promise(resolve=>setTimeout(resolve,300));
     }
     throw inserted.error||new Error("The attachment message was not saved.");
   }
