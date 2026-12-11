@@ -18,6 +18,7 @@
   let filter = "all";
   let callsFilter = "received";
   let selectedChatId = null;
+  let chatListReturnView = "chats";
   let settingsTab = "account";
   let settingsQuery = "";
   let searchQuery = "";
@@ -391,6 +392,10 @@
     updateCounts();
   }
   function setView(next) {
+    if (selectedChatId !== null && window.history && window.history.state && window.history.state.waConversation) {
+      window.history.replaceState(Object.assign({}, window.history.state, { waConversation: false }), "", window.location.href);
+    }
+    if (["chats","archived","locked"].includes(next)) chatListReturnView = next;
     if (next !== "chats") { dismissMessageSelection(false); replyingTo = null; }
     view = next;
     archivedMode = next==="archived";
@@ -1577,6 +1582,19 @@
   function updateMobile() { updateMobileMode(); }
   function selectChat(id) {
     const chat=findChat(id);if(!chat)return;
+    if (selectedChatId === null) {
+      if (["chats","archived","locked"].includes(view)) chatListReturnView = view;
+      try {
+        if (window.history && typeof window.history.pushState === "function") {
+          window.history.pushState(Object.assign({}, window.history.state || {}, {
+            waConversation: true,
+            waChatId: String(chat.id)
+          }), "", window.location.href);
+        }
+      } catch (error) {
+        console.warn("[navigation] Could not add conversation history state:", error && error.message || error);
+      }
+    }
     if (replyingTo && String(replyingTo.chatId) !== String(chat.id)) replyingTo = null;
     if (selectedMessage && String(selectedMessage.chatId) !== String(chat.id)) dismissMessageSelection(false);
     if(window.waAppBridge&&typeof window.waAppBridge.setBackendChatActivity==="function")window.waAppBridge.setBackendChatActivity("typing",false,selectedChatId);
@@ -1585,6 +1603,17 @@
     requestAnimationFrame(()=>{const sc=$("#message-scroll");if(sc)sc.scrollTop=sc.scrollHeight;const input=$("#message-input");if(input&&!window.matchMedia("(max-width:700px)").matches)input.focus({preventScroll:true});});
     saveState();
   }
+  function returnToChatList() {
+    const destination = ["chats","archived","locked"].includes(chatListReturnView) ? chatListReturnView : "chats";
+    if (selectedChatId !== null && window.history && window.history.state && window.history.state.waConversation) {
+      window.history.back();
+      return;
+    }
+    setView(destination);
+  }
+  window.addEventListener("popstate", () => {
+    if (selectedChatId !== null) setView(chatListReturnView || "chats");
+  });
   function closePopup() { const e=$("#popup-menu");if(e)e.remove();menuChatId=null; }
   let activeCameraPreviewStream=null;
   function stopActiveCameraPreview(){
@@ -2189,7 +2218,7 @@ function openSharedItemsDialog(chat,kind) {
     if(action==="notification-settings-help"){closeDialog();toast("Open your browser's site settings for this website, set Notifications to Allow, then reopen WhatsApp.");return;}
     if(action==="sidebar-menu"||action==="row-menu"||action==="chat-menu"||action==="call-menu"||action==="attachment"||action==="emoji"||action==="more-lists"||action==="search-filters"||action==="pinned-menu"||action==="message-menu"){actionMenu(el,action);return;}
     if(action==="close-dialog"){closeDialog();return;}
-    if(action==="back-to-list"){setView("chats");return;}
+    if(action==="back-to-list"){returnToChatList();return;}
     if(action==="back-to-chat"){view="chats";renderMain();updateMobile();return;}
     if(action==="edit-profile"){editProfileDialog();return;}
     if(action==="edit-about"){editAboutDialog();return;}
@@ -2654,7 +2683,7 @@ function openSharedItemsDialog(chat,kind) {
       if(selectedMessage){dismissMessageSelection(false);return;}
       closePopup();if($("#dialog-backdrop"))closeDialog();
       else if(view==="info"){view="chats";renderMain();updateMobile();}
-      else if(selectedChatId!==null&&window.matchMedia("(max-width:700px)").matches){selectedChatId=null;renderSidebar();renderMain();updateMobile();}
+      else if(selectedChatId!==null&&window.matchMedia("(max-width:700px)").matches){returnToChatList();}
     }
     if((event.target.classList.contains("chat-row")||event.target.classList.contains("archived-row"))&&(event.key==="Enter"||event.key===" ")){event.preventDefault();const id=event.target.dataset.chatId;if(id)selectChat(id);else if(event.target.classList.contains("archived-row"))setView("archived");}
     if(event.target.classList.contains("message-row")&&(event.key==="Enter"||event.key===" ")){event.preventDefault();selectMessageForActions(event.target);}
