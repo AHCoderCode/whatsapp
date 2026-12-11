@@ -1155,7 +1155,7 @@
     const snapshots=removeLocalMessages(ids);
     try{
       const rows=ids.map(messageId=>({message_id:messageId,user_id:me.id}));
-      const {error}=await db.from("aeroshell_message_hides").insert(rows);
+      const {error}=await db.from("aeroshell_message_hides").upsert(rows,{onConflict:"message_id,user_id",ignoreDuplicates:true});
       if(error&&error.code!=="23505")throw error;
       return ids.length;
     }catch(error){
