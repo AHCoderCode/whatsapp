@@ -16,72 +16,55 @@
   <meta property="og:title" content="WhatsApp">
   <meta property="og:description" content="An installable messaging web app with account-based chats, contact requests, and voice/video calls.">
   <meta property="og:url" content="https://whatsapp-for.vercel.app/">
-  <meta property="og:image" content="https://whatsapp-for.vercel.app/icon.svg?v=whatsapp-ui-20261211b">
+  <meta property="og:image" content="https://whatsapp-for.vercel.app/icon.svg?v=whatsapp-ui-20261211c">
   <meta property="og:image:alt" content="WhatsApp app icon">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="WhatsApp Web">
   <meta name="twitter:description" content="An installable messaging web app with account-based chats and voice/video calls.">
   <meta name="twitter:image" content="https://whatsapp-for.vercel.app/icon-512.svg">
   <title>WhatsApp</title>
-  <link rel="icon" href="/icon.svg?v=whatsapp-ui-20261211b" type="image/svg+xml" sizes="any">
-  <link rel="shortcut icon" href="/icon.svg?v=whatsapp-ui-20261211b" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/icon.svg?v=whatsapp-ui-20261211b">
-  <link rel="manifest" href="/manifest.webmanifest?v=whatsapp-ui-20261211b">
-  <link rel="stylesheet" href="/styles.css?v=whatsapp-ui-20261211b">
+  <link rel="icon" href="/icon.svg?v=whatsapp-ui-20261211c" type="image/svg+xml" sizes="any">
+  <link rel="shortcut icon" href="/icon.svg?v=whatsapp-ui-20261211c" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon.svg?v=whatsapp-ui-20261211c">
+  <link rel="manifest" href="/manifest.webmanifest?v=whatsapp-ui-20261211c">
+  <link rel="stylesheet" href="/styles.css?v=whatsapp-ui-20261211c">
   <link rel="stylesheet" href="/entry.css?v=whatsapp-entry-20261116c">
   <style>
-    body.wa-booting > :not(#boot-screen){visibility:hidden!important}
-    .boot-screen{position:fixed;inset:0;z-index:999999;display:grid;place-items:center;isolation:isolate;overflow:hidden;padding:24px;background:radial-gradient(ellipse at 50% 43%,#123c30 0%,#082a21 38%,#061c18 72%,#03110e 100%);color:#f3fff8;font-family:"Segoe UI",Arial,sans-serif;opacity:1;visibility:visible;transition:opacity .52s cubic-bezier(.2,.75,.25,1),visibility .52s}
-    .boot-screen[hidden]{display:none!important}
-    .boot-screen:before,.boot-screen:after{content:"";position:absolute;inset:-24%;pointer-events:none;z-index:-1}
-    .boot-screen:before{background:radial-gradient(ellipse at 17% 34%,#19c78324 0,transparent 33%),radial-gradient(ellipse at 84% 62%,#08a47726 0,transparent 35%),radial-gradient(ellipse at 50% 8%,#b5ffdb10 0,transparent 30%);filter:blur(18px);animation:boot-aurora 8s ease-in-out infinite alternate}
-    .boot-screen:after{inset:0;opacity:.19;background-image:linear-gradient(#bfffe30b 1px,transparent 1px),linear-gradient(90deg,#bfffe30b 1px,transparent 1px);background-size:46px 46px;mask-image:radial-gradient(ellipse at center,#000 8%,transparent 82%);animation:boot-grid-breathe 5s ease-in-out infinite alternate}
-    .boot-screen.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
-    .boot-vignette{position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at center,transparent 28%,#020b08a8 100%)}
-    .boot-sweep{position:absolute;left:-20%;right:-20%;top:-45%;height:42%;pointer-events:none;background:linear-gradient(180deg,transparent,#6dffbb0b,#80ffc12c,transparent);filter:blur(14px);animation:boot-sweep 5.8s cubic-bezier(.4,0,.2,1) infinite}
-    .boot-card{position:relative;z-index:1;display:flex;align-items:center;flex-direction:column;gap:0;width:min(460px,100%);padding:24px 12px 30px;text-align:center;animation:boot-card-enter .85s cubic-bezier(.16,1,.3,1) both}
-    .boot-kicker{display:flex;align-items:center;justify-content:center;gap:9px;margin:0 0 13px;color:#79edb5;font-size:10px;font-weight:800;letter-spacing:3px;text-transform:uppercase}
-    .boot-kicker:before,.boot-kicker:after{content:"";width:24px;height:1px;background:linear-gradient(90deg,transparent,#72e7ad88)}
-    .boot-kicker:after{transform:scaleX(-1)}
-    .boot-visual{position:relative;width:min(66vw,252px);aspect-ratio:1;margin:0 auto 14px;display:grid;place-items:center}
-    .boot-orbit-ring{position:absolute;inset:4%;border:1px solid #9df5cf38;border-radius:50%;animation:boot-orbit 12s linear infinite}
-    .boot-orbit-ring:before,.boot-orbit-ring:after{content:"";position:absolute;width:7px;height:7px;border-radius:50%;background:#73ffb5;box-shadow:0 0 8px #73ffb5,0 0 22px #73ffb588}
-    .boot-orbit-ring:before{top:18%;left:15%}.boot-orbit-ring:after{right:12%;bottom:24%;width:5px;height:5px;background:#d3ffe9}
-    .boot-orbit-ring.ring-two{inset:14%;border-style:dashed;border-color:#a7f9d22c;animation:boot-orbit 19s linear infinite reverse}
-    .boot-orbit-ring.ring-three{inset:25%;border-color:#96ffd020;border-left-color:#83ffc080;border-right-color:#83ffc080;animation:boot-orbit 9s linear infinite}
-    .boot-halo{position:absolute;width:64%;height:64%;border-radius:50%;background:#13c88025;filter:blur(25px);box-shadow:0 0 55px #25d3662b;animation:boot-halo 2.7s ease-in-out infinite alternate}
-    .boot-logo-shell{position:relative;z-index:2;width:43%;height:43%;display:grid;place-items:center;overflow:hidden;border:1px solid #ddfff17a;border-radius:31%;background:linear-gradient(145deg,#fbfffc 0%,#dfffee 100%);box-shadow:0 0 0 9px #8af0bd0d,0 19px 65px #0007,0 0 55px #25d3664a;animation:boot-logo-float 3.1s ease-in-out infinite}
-    .boot-logo-shell:after{content:"";position:absolute;inset:-90% -35%;transform:rotate(26deg);background:linear-gradient(90deg,transparent,#fff9,transparent);animation:boot-logo-shine 3.4s ease-in-out infinite}
-    .boot-logo-shell img{display:block;width:73%;height:73%;object-fit:contain;filter:drop-shadow(0 4px 12px #0b8d5b25)}
-    .boot-float-chip{position:absolute;z-index:3;display:grid;place-items:center;width:39px;height:39px;border:1px solid #c8fce44d;border-radius:14px;background:#153f35d9;box-shadow:0 8px 25px #0005;color:#d9ffec;font-size:17px;backdrop-filter:blur(11px);animation:boot-chip-float 3.6s ease-in-out infinite}
-    .boot-float-chip.one{top:13%;right:6%}.boot-float-chip.two{bottom:16%;left:6%;animation-delay:-1.1s}.boot-float-chip.three{right:1%;bottom:23%;animation-delay:-2s}
-    .boot-brand-name{margin:0;color:#f5fff8;font-size:clamp(36px,8vw,47px);font-weight:760;letter-spacing:-2px;line-height:1.06}
-    .boot-brand-caption{margin:10px 0 25px;color:#a6d9c1;font-size:11px;font-weight:550;letter-spacing:1.7px}
-    .boot-status-row{display:flex;align-items:center;justify-content:center;gap:10px;min-height:22px;color:#e4f7ed;font-size:12px}
-    .boot-live-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#42e69a;box-shadow:0 0 12px #42e69a;animation:boot-live 1.5s ease-in-out infinite}
-    #boot-status{color:#e4f7ed!important;font-size:12px!important}
-    .boot-progress{position:relative;overflow:hidden;width:min(245px,72vw);height:3px;margin:16px 0 0;border-radius:9px;background:#a7dcc222;box-shadow:0 0 18px #38d99712}
-    .boot-progress i{position:absolute;inset:0 auto 0 -45%;width:44%;border-radius:9px;background:linear-gradient(90deg,transparent,#46e6a0,#d4ffe8,transparent);box-shadow:0 0 13px #46e6a077;animation:boot-progress 1.25s cubic-bezier(.45,0,.35,1) infinite}
-    .boot-recovery-message{max-width:320px;margin:18px 0 0;color:#c4ded2;font-size:12px;line-height:1.55;text-align:center}
-    .boot-retry{margin-top:14px;border:1px solid #aff6d047;border-radius:24px;padding:11px 22px;background:#13a66d;color:#fff;font:650 13px "Segoe UI",Arial,sans-serif;cursor:pointer;box-shadow:0 7px 22px #00a76a33}
-    .boot-retry:disabled{opacity:.7;cursor:wait}
-    .boot-spinner{display:none}
-    .boot-footer{position:absolute;bottom:max(22px,env(safe-area-inset-bottom));left:20px;right:20px;display:flex;align-items:center;justify-content:center;gap:8px;color:#8cbca5;font-size:10px;letter-spacing:.5px;text-align:center}
-    .boot-footer i{width:4px;height:4px;border-radius:50%;background:#47d998;box-shadow:0 0 8px #47d998}
-    @keyframes boot-card-enter{from{opacity:0;transform:translateY(23px) scale(.965);filter:blur(5px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
-    @keyframes boot-orbit{to{transform:rotate(360deg)}}
-    @keyframes boot-halo{from{transform:scale(.88);opacity:.6}to{transform:scale(1.15);opacity:1}}
-    @keyframes boot-logo-float{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-7px) rotate(2deg)}}
-    @keyframes boot-logo-shine{0%,33%{transform:translateX(-70%) rotate(26deg);opacity:0}52%{opacity:.9}78%,100%{transform:translateX(85%) rotate(26deg);opacity:0}}
-    @keyframes boot-chip-float{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-8px) rotate(5deg)}}
-    @keyframes boot-live{0%,100%{opacity:.55;transform:scale(.85)}50%{opacity:1;transform:scale(1.12)}}
-    @keyframes boot-progress{0%{left:-45%}100%{left:110%}}
-    @keyframes boot-aurora{from{transform:translate3d(-2%,-1%,0) scale(.9);opacity:.75}to{transform:translate3d(2%,2%,0) scale(1.1);opacity:1}}
-    @keyframes boot-grid-breathe{from{opacity:.08}to{opacity:.21}}
-    @keyframes boot-sweep{0%{transform:translateY(0)}100%{transform:translateY(340vh)}}
-    @media(prefers-reduced-motion:reduce){.boot-screen:before,.boot-screen:after,.boot-sweep,.boot-card,.boot-orbit-ring,.boot-halo,.boot-logo-shell,.boot-logo-shell:after,.boot-float-chip,.boot-live-dot,.boot-progress i{animation:none!important}.boot-screen,.boot-screen.is-leaving{transition:none!important}}
-    @media(max-width:420px){.boot-card{padding-bottom:45px}.boot-visual{width:min(66vw,220px)}.boot-float-chip{width:34px;height:34px;border-radius:12px}.boot-brand-caption{font-size:9px;letter-spacing:1.3px}.boot-footer{font-size:9px}}
-  </style>
+body.wa-booting > :not(#boot-screen){visibility:hidden!important}
+.boot-screen{position:fixed;inset:0;z-index:999999;display:grid;place-items:center;isolation:isolate;overflow:hidden;padding:24px;background:#07110f;color:#f4fff9;font-family:"Segoe UI",Arial,sans-serif;opacity:1;visibility:visible;transition:opacity .56s cubic-bezier(.22,.75,.22,1),visibility .56s}
+.boot-screen[hidden]{display:none!important}.boot-screen:before,.boot-screen:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1}
+.boot-screen:before{background:radial-gradient(ellipse at 18% 20%,#00c78422 0,transparent 34%),radial-gradient(ellipse at 82% 78%,#00a88420 0,transparent 36%),linear-gradient(135deg,#0d1e19 0%,#07110f 52%,#081a15 100%)}
+.boot-screen:after{opacity:.2;background-image:linear-gradient(#b8f6df0b 1px,transparent 1px),linear-gradient(90deg,#b8f6df0b 1px,transparent 1px);background-size:52px 52px;mask-image:radial-gradient(ellipse at center,#000 10%,transparent 80%);animation:boot-grid-shift 18s linear infinite}
+.boot-screen.is-leaving{opacity:0;visibility:hidden;pointer-events:none}.boot-vignette{position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at center,transparent 18%,#020806b8 100%)}
+.boot-beam{position:absolute;left:-30%;right:-30%;top:0;height:1px;background:linear-gradient(90deg,transparent,#4af0b1aa,#e1fff4,transparent);box-shadow:0 0 28px 5px #17d89430;animation:boot-beam-pass 5.4s cubic-bezier(.4,0,.2,1) infinite}
+.boot-card{position:relative;z-index:1;display:flex;align-items:center;flex-direction:column;width:min(520px,100%);padding:18px 10px 28px;text-align:center;animation:boot-card-arrive .82s cubic-bezier(.16,1,.3,1) both}
+.boot-kicker{display:flex;align-items:center;gap:9px;margin:0 0 5px;color:#80e8ba;font-size:10px;font-weight:800;letter-spacing:2.4px;text-transform:uppercase}.boot-kicker:before{content:"";width:6px;height:6px;border-radius:50%;background:#57e8a7;box-shadow:0 0 14px #57e8a7}
+.boot-stage{position:relative;width:min(88vw,390px);height:270px;margin:0 auto;isolation:isolate}.boot-stage:before{content:"";position:absolute;left:50%;top:50%;width:210px;height:210px;transform:translate(-50%,-48%);border-radius:50%;background:radial-gradient(circle,#0aa97625 0,transparent 68%);pointer-events:none}
+.boot-thread-card{position:absolute;z-index:2;display:flex;align-items:center;gap:10px;width:196px;min-height:62px;padding:10px 12px;border:1px solid #b5f8dd26;border-radius:17px;background:linear-gradient(145deg,#17362eeb,#10271fdf);box-shadow:0 18px 55px #0005,inset 0 1px #ffffff12;text-align:left;backdrop-filter:blur(14px);animation:boot-card-drift 5.8s ease-in-out infinite}
+.boot-thread-card:after{content:"";position:absolute;inset:1px;border-radius:16px;pointer-events:none;background:linear-gradient(135deg,#ffffff0b,transparent 55%);opacity:.8}
+.boot-thread-one{left:0;top:22px;rotate:-6deg;animation-delay:-1.5s}.boot-thread-two{right:0;top:116px;rotate:5deg;animation-delay:-3.4s}.boot-thread-three{left:12px;bottom:1px;width:178px;rotate:3deg;animation-delay:-.5s}
+.boot-thread-avatar{position:relative;z-index:1;width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(145deg,#70dfad,#198b67);color:#062116;font-size:12px;font-weight:850}
+.boot-thread-copy{position:relative;z-index:1;min-width:0;display:grid;gap:4px}.boot-thread-copy b{color:#f3fff8;font-size:11px;font-weight:750}.boot-thread-copy span{overflow:hidden;color:#a8cfc0;font-size:10px;white-space:nowrap;text-overflow:ellipsis}
+.boot-thread-indicator{position:absolute;right:11px;top:12px;width:6px;height:6px;border-radius:50%;background:#57e8a7;box-shadow:0 0 10px #57e8a7}
+.boot-core{position:absolute;z-index:4;left:50%;top:48%;width:112px;height:112px;display:grid;place-items:center;transform:translate(-50%,-50%);border:1px solid #d8ffef55;border-radius:35px;background:linear-gradient(145deg,#f7fff9,#d7f9e7);box-shadow:0 0 0 9px #63e4a20b,0 20px 70px #0008,0 0 60px #20cc8838;animation:boot-core-float 4s ease-in-out infinite}
+.boot-core:before{content:"";position:absolute;inset:-13px;border:1px solid #71efb12b;border-radius:43px;rotate:12deg;animation:boot-core-outline 8s ease-in-out infinite alternate}
+.boot-core:after{content:"";position:absolute;inset:-25px;border:1px solid #71efb119;border-radius:48px;rotate:-17deg;animation:boot-core-outline 10s ease-in-out infinite alternate-reverse}
+.boot-core img{position:relative;z-index:1;width:66px;height:66px;object-fit:contain}
+.boot-signal-line{position:absolute;z-index:1;height:1px;transform-origin:left center;background:linear-gradient(90deg,transparent,#64e9b1aa,transparent);opacity:.8}
+.boot-signal-a{left:25%;top:42%;width:190px;rotate:18deg;animation:boot-signal-pulse 2.8s ease-in-out infinite}.boot-signal-b{left:54%;top:72%;width:180px;rotate:-23deg;animation:boot-signal-pulse 3.2s ease-in-out infinite reverse}
+.boot-wave{position:absolute;z-index:5;left:50%;bottom:3px;display:flex;align-items:center;justify-content:center;gap:3px;width:88px;height:20px;transform:translateX(-50%)}
+.boot-wave i{display:block;width:3px;height:6px;border-radius:4px;background:#67e8b1;box-shadow:0 0 8px #4bdda077;animation:boot-wave-bounce .9s ease-in-out infinite alternate}
+.boot-wave i:nth-child(3n){animation-delay:-.55s}.boot-wave i:nth-child(3n+1){animation-delay:-.2s}.boot-wave i:nth-child(4n){animation-delay:-.75s}
+.boot-brand-name{margin:0;color:#f6fff9;font-size:clamp(39px,8vw,53px);font-weight:780;letter-spacing:-2.5px;line-height:1.04}.boot-brand-caption{margin:10px 0 22px;color:#a7cdbd;font-size:11px;font-weight:550;letter-spacing:1.35px}
+.boot-status-row{display:flex;align-items:center;justify-content:center;gap:9px;min-height:22px;color:#e4f7ed;font-size:12px}.boot-live-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#42e69a;box-shadow:0 0 12px #42e69a;animation:boot-live 1.5s ease-in-out infinite}#boot-status{color:#e4f7ed!important;font-size:12px!important}
+.boot-progress{position:relative;overflow:hidden;width:min(250px,72vw);height:3px;margin:15px 0 0;border-radius:9px;background:#a7dcc222}.boot-progress i{position:absolute;inset:0 auto 0 -46%;width:42%;border-radius:9px;background:linear-gradient(90deg,transparent,#46e6a0,#e2fff2,transparent);box-shadow:0 0 13px #46e6a077;animation:boot-progress-travel 1.35s cubic-bezier(.45,0,.35,1) infinite}
+.boot-recovery-message{max-width:320px;margin:18px 0 0;color:#c4ded2;font-size:12px;line-height:1.55;text-align:center}.boot-retry{margin-top:14px;border:1px solid #aff6d047;border-radius:24px;padding:11px 22px;background:#13a66d;color:#fff;font:650 13px "Segoe UI",Arial,sans-serif;cursor:pointer;box-shadow:0 7px 22px #00a76a33;transition:transform .25s cubic-bezier(.2,.8,.2,1)}.boot-retry:active{transform:scale(.97)}.boot-retry:disabled{opacity:.7;cursor:wait}.boot-spinner{display:none}
+.boot-footer{position:absolute;bottom:max(22px,env(safe-area-inset-bottom));left:20px;right:20px;display:flex;align-items:center;justify-content:center;gap:8px;color:#779b8b;font-size:9px;font-weight:650;letter-spacing:1.9px;text-align:center}.boot-footer i{width:4px;height:4px;border-radius:50%;background:#47d998;box-shadow:0 0 8px #47d998}
+@keyframes boot-card-arrive{from{opacity:0;transform:translate3d(0,19px,0) scale(.97)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}@keyframes boot-card-drift{0%,100%{translate:0 0}50%{translate:0 -8px}}@keyframes boot-core-float{0%,100%{translate:0 0}50%{translate:0 -5px}}@keyframes boot-core-outline{from{scale:.96;opacity:.4}to{scale:1.04;opacity:1}}@keyframes boot-signal-pulse{0%,100%{opacity:.2;scale:.86 1}50%{opacity:.85;scale:1.04 1}}@keyframes boot-wave-bounce{from{height:5px;opacity:.45}to{height:17px;opacity:1}}@keyframes boot-live{0%,100%{opacity:.55;transform:scale(.85)}50%{opacity:1;transform:scale(1.12)}}@keyframes boot-progress-travel{0%{left:-46%}100%{left:110%}}@keyframes boot-beam-pass{0%{transform:translateY(-10vh);opacity:0}12%{opacity:.8}88%{opacity:.8}100%{transform:translateY(110vh);opacity:0}}@keyframes boot-grid-shift{from{background-position:0 0,0 0}to{background-position:52px 52px,-52px -52px}}
+@media(prefers-reduced-motion:reduce){.boot-screen:after,.boot-beam,.boot-card,.boot-thread-card,.boot-core,.boot-core:before,.boot-core:after,.boot-signal-line,.boot-wave i,.boot-live-dot,.boot-progress i{animation:none!important}.boot-screen,.boot-screen.is-leaving,.boot-retry{transition:none!important}}
+@media(max-width:430px){.boot-card{padding:8px 4px 26px}.boot-stage{width:min(94vw,350px);height:248px}.boot-thread-card{width:166px;min-height:57px;padding:8px 9px;gap:8px;border-radius:14px}.boot-thread-one{left:-2px;top:22px}.boot-thread-two{right:-2px;top:108px}.boot-thread-three{left:2px;bottom:0;width:158px}.boot-thread-avatar{width:30px;height:30px;flex-basis:30px;border-radius:10px}.boot-thread-copy b{font-size:10px}.boot-thread-copy span{font-size:9px}.boot-core{width:96px;height:96px;border-radius:30px}.boot-core img{width:57px;height:57px}.boot-brand-caption{font-size:9px;letter-spacing:1px}.boot-footer{font-size:8px;letter-spacing:1.3px}}
+@media(max-height:620px){.boot-stage{height:210px;width:min(80vw,330px)}.boot-thread-two{top:88px}.boot-thread-three{bottom:-8px}.boot-brand-caption{margin-bottom:12px}.boot-card{padding-top:2px}}
+</style>
   <script>
     /* Compatibility aliases for older cached handlers that referenced ESC/Escape. */
     var ESC = window.ESC = window.ESC || function(value){return String(value==null?"":value).replace(/[&<>"']/g,function(ch){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[ch];});};
@@ -94,7 +77,7 @@
 <div id="entry-gate" class="entry-gate">
   <header class="entry-header">
     <a class="entry-brand" href="/" aria-label="WhatsApp home">
-      <span class="entry-brand-mark"><img src="/icon.svg?v=whatsapp-ui-20261211b" alt=""></span>
+      <span class="entry-brand-mark"><img src="/icon.svg?v=whatsapp-ui-20261211c" alt=""></span>
       <span><span class="entry-brand-name">WhatsApp</span><span class="entry-brand-caption">MESSAGING MADE SIMPLE</span></span>
     </a>
     <div class="entry-header-note"><span aria-hidden="true"></span> Simple ways to stay connected</div>
@@ -135,7 +118,7 @@
         <div class="entry-window-bar"><span class="entry-window-dot"></span><span class="entry-window-dot"></span><span class="entry-window-dot"></span><span class="entry-window-address">whatsapp-for.vercel.app</span></div>
         <div class="entry-preview-app">
           <div class="entry-preview-rail" aria-hidden="true">
-            <img src="/icon.svg?v=whatsapp-ui-20261211b" alt="">
+            <img src="/icon.svg?v=whatsapp-ui-20261211c" alt="">
             <span class="active"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9"/></svg></span>
             <span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
             <span><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/></svg></span>
@@ -186,29 +169,24 @@
 
 <script>window.__waBootStartedAt=performance.now();</script>
 <div id="boot-screen" class="boot-screen" role="status" aria-live="polite">
-  <span class="boot-vignette" aria-hidden="true"></span>
-  <span class="boot-sweep" aria-hidden="true"></span>
+  <span class="boot-vignette" aria-hidden="true"></span><span class="boot-beam" aria-hidden="true"></span>
   <div class="boot-card">
-    <div class="boot-kicker">PRIVATE CONVERSATIONS · CONNECTING</div>
-    <div class="boot-visual" aria-hidden="true">
-      <span class="boot-orbit-ring"></span>
-      <span class="boot-orbit-ring ring-two"></span>
-      <span class="boot-orbit-ring ring-three"></span>
-      <span class="boot-halo"></span>
-      <span class="boot-float-chip one">✦</span>
-      <span class="boot-float-chip two">💬</span>
-      <span class="boot-float-chip three">✓</span>
-      <span class="boot-logo-shell"><img src="/icon.svg?v=whatsapp-ui-20261211b" alt="" width="72" height="72"></span>
+    <div class="boot-kicker">YOUR WORLD · ONE SIGNAL</div>
+    <div class="boot-stage" aria-hidden="true">
+      <span class="boot-signal-line boot-signal-a"></span><span class="boot-signal-line boot-signal-b"></span>
+      <div class="boot-thread-card boot-thread-one"><span class="boot-thread-avatar">M</span><span class="boot-thread-copy"><b>Maya</b><span>Are we still on for today?</span></span><i class="boot-thread-indicator"></i></div>
+      <div class="boot-thread-card boot-thread-two"><span class="boot-thread-avatar">S</span><span class="boot-thread-copy"><b>Sam</b><span>Just sent you the photos.</span></span><i class="boot-thread-indicator"></i></div>
+      <div class="boot-thread-card boot-thread-three"><span class="boot-thread-avatar">A</span><span class="boot-thread-copy"><b>Alex</b><span>See you soon ✨</span></span></div>
+      <div class="boot-core"><img src="/icon.svg?v=whatsapp-ui-20261211c" alt="" width="72" height="72"></div>
+      <div class="boot-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     </div>
-    <strong class="boot-brand-name">WhatsApp</strong>
-    <p class="boot-brand-caption">YOUR PEOPLE. YOUR CONVERSATIONS.</p>
+    <strong class="boot-brand-name">WhatsApp</strong><p class="boot-brand-caption">A little closer, every day.</p>
     <div class="boot-status-row"><span class="boot-live-dot" aria-hidden="true"></span><span id="boot-status">Restoring your conversations…</span></div>
     <div class="boot-progress" aria-hidden="true"><i></i></div>
     <p id="boot-recovery-message" class="boot-recovery-message" hidden></p>
-    <button id="boot-retry" class="boot-retry" type="button" hidden>Retry connection</button>
-    <span id="boot-spinner" class="boot-spinner" aria-hidden="true"></span>
+    <button id="boot-retry" class="boot-retry" type="button" hidden>Retry connection</button><span id="boot-spinner" class="boot-spinner" aria-hidden="true"></span>
   </div>
-  <div class="boot-footer"><i aria-hidden="true"></i><span>READY WHEN YOU ARE</span><i aria-hidden="true"></i></div>
+  <div class="boot-footer"><i aria-hidden="true"></i><span>PRIVATE. PERSONAL. ALWAYS YOURS.</span><i aria-hidden="true"></i></div>
 </div>
 <svg id="wa-icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;overflow:hidden">
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></symbol>
@@ -281,7 +259,7 @@
   <div class="auth-top-band"></div>
   <div class="auth-layout">
     <section class="auth-intro">
-      <img src="/icon.svg?v=whatsapp-ui-20261211b" alt="" class="auth-logo">
+      <img src="/icon.svg?v=whatsapp-ui-20261211c" alt="" class="auth-logo">
       <div class="auth-brand">WhatsApp</div>
       <h1>Message privately.<br>Stay connected.</h1>
       <p>A familiar messaging experience with account-based chats, contact requests and secure voice or video calls.</p>
@@ -308,7 +286,7 @@
   <div class="app-workspace">
     <aside class="app-rail" aria-label="Main navigation">
       <nav class="rail-group">
-        <div class="rail-brand" title="WhatsApp" aria-label="WhatsApp"><img src="/icon.svg?v=whatsapp-ui-20261211b" alt="WhatsApp"></div>
+        <div class="rail-brand" title="WhatsApp" aria-label="WhatsApp"><img src="/icon.svg?v=whatsapp-ui-20261211c" alt="WhatsApp"></div>
         <button class="rail-button active" data-view="chats" title="Chats" aria-label="Chats"><svg><use href="#i-chat"/></svg><span class="nav-count" id="rail-chat-count"></span></button>
         <button class="rail-button" data-view="updates" title="Updates" aria-label="Updates"><svg><use href="#i-status"/></svg></button>
         <button class="rail-button" data-view="communities" title="Communities" aria-label="Communities"><svg><use href="#i-communities"/></svg></button>
@@ -327,7 +305,7 @@
     </aside>
     <section class="chat-sidebar" id="chat-sidebar" aria-label="Chats sidebar">
       <header class="sidebar-header">
-        <div class="mobile-brand" aria-label="WhatsApp"><img class="mobile-brand-icon" src="/icon.svg?v=whatsapp-ui-20261211b" alt=""><span>WhatsApp</span></div>
+        <div class="mobile-brand" aria-label="WhatsApp"><img class="mobile-brand-icon" src="/icon.svg?v=whatsapp-ui-20261211c" alt=""><span>WhatsApp</span></div>
         <h1 id="sidebar-title">Chats</h1>
         <div class="sidebar-actions desktop-only">
           <button class="icon-button" data-action="install-app" title="Install app" aria-label="Install app"><svg><use href="#i-download"/></svg></button>
@@ -357,7 +335,7 @@
         <button class="archived-row" data-view="archived"><svg><use href="#i-archive"/></svg><span>Archived</span><span class="archived-number" id="archived-count">0</span></button>
         <div id="chat-list" role="list" aria-label="Conversations"></div>
       </div>
-      <div class="desktop-download"><img src="/icon.svg?v=whatsapp-ui-20261211b" alt=""><div><strong>Get WhatsApp for desktop</strong><span>Make calls, share your screen and get more done</span></div></div>
+      <div class="desktop-download"><img src="/icon.svg?v=whatsapp-ui-20261211c" alt=""><div><strong>Get WhatsApp for desktop</strong><span>Make calls, share your screen and get more done</span></div></div>
     </section>
     <main class="main-pane" id="main-pane" aria-label="Selected conversation or section">
       <div class="welcome-pane">
@@ -380,13 +358,13 @@
 </div>
 <div id="overlay-root"></div>
 <div id="toast-root" aria-live="polite"></div>
-<script src="/app.js?v=whatsapp-ui-20261211b" defer></script>
- <script src="/feature-gaps.js?v=whatsapp-ui-20261211b" defer></script>
+<script src="/app.js?v=whatsapp-ui-20261211c" defer></script>
+ <script src="/feature-gaps.js?v=whatsapp-ui-20261211c" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-<script src="/backend.js?v=whatsapp-ui-20261211b" defer></script>
-<script src="/calls.js?v=whatsapp-ui-20261211b" defer></script>
- <script src="/group-calls.js?v=whatsapp-ui-20261211b" defer></script>
-<script src="/updater.js?v=whatsapp-ui-20261211b" defer></script>
+<script src="/backend.js?v=whatsapp-ui-20261211c" defer></script>
+<script src="/calls.js?v=whatsapp-ui-20261211c" defer></script>
+ <script src="/group-calls.js?v=whatsapp-ui-20261211c" defer></script>
+<script src="/updater.js?v=whatsapp-ui-20261211c" defer></script>
 <script>
 (function(){
   window.waShowStartupRecovery = function(message){
@@ -418,7 +396,7 @@ if("serviceWorker" in navigator){
   // Do not reload an authenticated page when the service worker takes control.
   // Cold-start notification actions are persisted and restored by the auth bootstrap.
   window.addEventListener("load",()=>{
-    navigator.serviceWorker.register("/sw.js?v=whatsapp-ui-20261211b",{updateViaCache:"none"})
+    navigator.serviceWorker.register("/sw.js?v=whatsapp-ui-20261211c",{updateViaCache:"none"})
       .then(registration=>registration.update().catch(()=>{}))
       .catch(()=>{});
   });

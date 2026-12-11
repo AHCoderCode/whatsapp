@@ -152,7 +152,7 @@
 
   function composeChannelPost(channelId) {
     open("Publish channel update",
-      "<div class='wa-gap-form'><div class='dialog-field'><label for='wa-channel-caption'>Caption</label><textarea id='wa-channel-caption' maxlength='2000' rows='4' placeholder='Write an update or add a photo/video'></textarea></div>" +
+      "<div class='wa-gap-form'><div class='dialog-field'><label for='wa-channel-caption'>Caption</label><textarea id='wa-channel-caption' rows='4' placeholder='Write an update or add a photo/video'></textarea></div>" +
       "<div class='dialog-field'><label for='wa-channel-media'>Photo or video (optional)</label><input id='wa-channel-media' type='file' accept='image/*,video/*'><small class='field-hint'>One image or video, up to 15 MB.</small></div><div id='wa-channel-media-preview' class='wa-gap-media-preview'></div></div>",
       "<button class='secondary-button' data-action='close-dialog'>Cancel</button><button class='primary-button' data-dialog-action='wa-publish-channel-post' data-channel-id='" + esc(channelId) + "'>Publish</button>");
     const input = document.querySelector("#wa-channel-media");
@@ -170,7 +170,7 @@
 
   async function publishChannelPost(channelId) {
     const user = me(), file = document.querySelector("#wa-channel-media")?.files?.[0] || null;
-    const caption = String(document.querySelector("#wa-channel-caption")?.value || "").trim().slice(0, 2000);
+    const caption = String(document.querySelector("#wa-channel-caption")?.value || "").trim();
     if (!user?.isSupabase) return;
     if (!caption && !file) return say("Write an update or choose a photo/video.");
     if (file && !allowedMedia(file)) return say("Choose an image or video no larger than 15 MB.");

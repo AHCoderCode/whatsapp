@@ -1056,7 +1056,6 @@
     const me=getUser(),chat=bridge.getCurrentChat(),body=String(value||"").trim();
     if(!me||!me.isSupabase){say("Sign in with a WhatsApp account to send real messages.");return false;}
     if(!chat||!body)return false;
-    if(body.length>2000){say("Messages are limited to 2,000 characters.");return false;}
     setChatActivity("typing",false,chat);
     const quote=replyToMessageId?chat.messages.find(m=>String(m.id)===String(replyToMessageId)):null;
     if(replyToMessageId&&!quote){say("That message is no longer in this conversation. Select it again to reply.");return false;}
@@ -1216,7 +1215,6 @@
     const me=getUser(),body=String(value||"").trim();
     if(!me||!me.isSupabase)throw new Error("Sign in to edit a synced message.");
     if(!body)throw new Error("A message cannot be empty.");
-    if(body.length>2000)throw new Error("Messages are limited to 2,000 characters.");
     if(!/^[0-9a-f-]{36}$/i.test(String(messageId||"")))throw new Error("This message is not synced to the account backend.");
     const entry=findLocalMessage(messageId);
     if(!entry||entry.message.from!=="me"||(entry.message.messageType||"text")!=="text")throw new Error("Only your own text messages can be edited.");
@@ -1242,7 +1240,6 @@
     if(!s||!body)throw new Error("This message has no text content to forward.");
     const target=(s.chats||[]).find(chat=>String(chat.id)===String(targetChatId)&&!chat.archived);
     if(!target)throw new Error("The selected conversation is not available.");
-    if(body.length>2000)throw new Error("This message is too long to forward.");
     const sourceId=/^[0-9a-f-]{36}$/i.test(String(sourceMessageId||""))?sourceMessageId:null;
     if(!sourceId)throw new Error("Only messages synced to your account can be forwarded across devices.");
     const payload={sender_id:me.id,recipient_id:target.type==="group"?null:target.id,group_id:target.type==="group"?target.id:null,body,message_type:"text",reply_to_message_id:null,forwarded_from_message_id:sourceId};
@@ -1484,7 +1481,6 @@
     if(!ids.length||ids.length>20)throw new Error("Choose between 1 and 20 accepted contacts.");
     if(attachments.length>10)throw new Error("Share up to 10 files at a time.");
     if(!attachments.length&&!body)throw new Error("The shared message is empty.");
-    if(body.length>2000)throw new Error("Captions and shared text are limited to 2,000 characters.");
     let totalBytes=0;
     for(const file of attachments){
       if(!file||!Number(file.size)||Number(file.size)>15*1024*1024)throw new Error("Each shared file must be between 1 byte and 15 MB.");
@@ -2004,14 +2000,13 @@
     const channel=(appState().backendChannels||[]).find(c=>String(c.id)===String(channelId||activeChannelId));
     if(!channel||channel.createdBy!==getUser().id)return say("Only the channel owner can publish posts.");
     activeChannelId=channel.id;
-    bridge.openDialog("Publish to "+channel.name,"<div class='dialog-field'><label for='channel-post-body'>Post</label><textarea id='channel-post-body' maxlength='2000' rows='5' placeholder='Write a channel update…'></textarea></div>","<button class='secondary-button' data-action='close-dialog'>Cancel</button><button class='primary-button' data-dialog-action='publish-channel-post' data-channel-id='"+esc(channel.id)+"'>Publish post</button>");
+    bridge.openDialog("Publish to "+channel.name,"<div class='dialog-field'><label for='channel-post-body'>Post</label><textarea id='channel-post-body' rows='5' placeholder='Write a channel update…'></textarea></div>","<button class='secondary-button' data-action='close-dialog'>Cancel</button><button class='primary-button' data-dialog-action='publish-channel-post' data-channel-id='"+esc(channel.id)+"'>Publish post</button>");
   }
   async function publishChannelPost(channelId){
     const me=getUser(),channel=(appState().backendChannels||[]).find(c=>String(c.id)===String(channelId||activeChannelId));
     const body=String($("#channel-post-body")?.value||"").trim();
     if(!me||!me.isSupabase||!channel)return;
     if(!body)return say("Write a post before publishing.");
-    if(body.length>2000)return say("Channel posts are limited to 2,000 characters.");
     try{
       const {error}=await db.from("whatsapp_channel_posts").insert({channel_id:channel.id,author_id:me.id,body});
       if(error)throw error;
