@@ -784,14 +784,30 @@ const RINGTONE_DB_NAME="whatsapp-local-ringtones",RINGTONE_STORE_NAME="media";
       }
       if(iceState==="failed"){
         if(iceDisconnectTimer!==null)clearTimeout(iceDisconnectTimer);
-        iceDisconnectTimer=null;
+        iceDisconnectTimer=setTimeout(()=>{
+          iceDisconnectTimer=null;
+          if(pc===connection&&activeCall&&String(activeCall.id)===String(call.id)&&
+             !["connected","completed"].includes(connection.iceConnectionState)){
+            void endCall("The call connection could not recover. Check your internet and try again.");
+          }
+        },25000);
         triggerIceFallback(call.id,connection);
         return;
       }
-      if(iceState==="disconnected"&&iceDisconnectTimer===null&&!directFallbackAttempted){
+      if(iceState==="disconnected"&&iceDisconnectTimer===null){
         iceDisconnectTimer=setTimeout(()=>{
           iceDisconnectTimer=null;
-          if(pc===connection&&connection.iceConnectionState==="disconnected")triggerIceFallback(call.id,connection);
+          if(pc!==connection||!activeCall||String(activeCall.id)!==String(call.id)||
+             connection.iceConnectionState!=="disconnected")return;
+          if(directFallbackAttempted){
+            iceDisconnectTimer=setTimeout(()=>{
+              iceDisconnectTimer=null;
+              if(pc===connection&&activeCall&&String(activeCall.id)===String(call.id)&&
+                 connection.iceConnectionState==="disconnected"){
+                void endCall("The call connection could not recover. Check your internet and try again.");
+              }
+            },15000);
+          }else triggerIceFallback(call.id,connection);
         },3500);
       }
     };
@@ -919,6 +935,11 @@ const RINGTONE_DB_NAME="whatsapp-local-ringtones",RINGTONE_STORE_NAME="media";
         activeCall.offerSent=true;
         activeCall.peerRinging=false;
         setPhase("outgoing");
+        ringTimer=setTimeout(()=>{
+          if(activeCall&&String(activeCall.id)===String(newId)&&phase!=="connected"){
+            void endCall("No answer. The call ended.");
+          }
+        },60000);
         startOutgoingReachabilityPolling(newId);
       }
     }catch(error){
@@ -1054,16 +1075,17 @@ const RINGTONE_DB_NAME="whatsapp-local-ringtones",RINGTONE_STORE_NAME="media";
     }catch(error){console.warn("[calls] End-of-call push request failed:",error&&error.message||error);}
   }
   const CALL_MESSAGE_PREFIX="wa-call-event:v1:";
-  async function persistCallEvent(call,client,current,outcomeOverride){
+  async function persistCallEvent(call,client,current,outcomeOverride,connectedAtOverride){
     if(!call||!call.id||String(call.id).startsWith("pending-")||!client||!current||!current.id)return;
     const callerId=String(call.caller_id||""),calleeId=String(call.callee_id||"");
     if(!callerId||!calleeId||callerId===calleeId||![callerId,calleeId].includes(String(current.id)))return;
     const peerId=String(current.id)===callerId?calleeId:callerId;
     const mediaType=call.media_type==="video"?"video":"audio";
-    const connected=!!(callConnectedAt||callStart>0);
+    const connectedTimestamp=String(connectedAtOverride||callConnectedAt||(callStart>0?new Date(callStart).toISOString():""));
+    const connected=!!connectedTimestamp;
+    const connectedStart=Date.parse(connectedTimestamp);
+    const durationSeconds=connected?Math.max(0,Math.floor((Date.now()-(Number.isFinite(connectedStart)?connectedStart:Date.now()))/1000)):0;
     const outcome=outcomeOverride==="declined"?"declined":connected?"completed":"missed";
-    const connectedTimestamp=callConnectedAt||(callStart>0?new Date(callStart).toISOString():"");
-    const durationSeconds=connected?Math.max(0,Math.floor((Date.now()-(Date.parse(connectedTimestamp)||callStart))/1000)):0;
     const event={v:1,callId:String(call.id),callerId,calleeId,outcome,mediaType,durationSeconds};
     try{
       const {error}=await client.from("aeroshell_messages").insert({
@@ -1085,8 +1107,8 @@ const RINGTONE_DB_NAME="whatsapp-local-ringtones",RINGTONE_STORE_NAME="media";
     if(nextStatus==="ended"&&String(call.caller_id)!==String(current.id)&&String(call.callee_id)!==String(current.id))throw new Error("You are not a participant in this call.");
     const allowedStatuses=nextStatus==="ended"?["ringing","accepted"]:["ringing"];
     let serverFailure=null;
+    const connectedAtForEnd=nextStatus==="ended"?(callConnectedAt||(callStart>0?new Date(callStart).toISOString():"")):"";
     try{
-      const connectedAtForEnd=nextStatus==="ended"?(callConnectedAt||(callStart>0?new Date(callStart).toISOString():"")):"";
       if(connectedAtForEnd&&callConnectedId===String(call.id)&&callConnectedPromise){
         try{await withCallTimeout(callConnectedPromise,2500,"The connected-call marker is still being saved.");}
         catch(error){console.warn("[calls] Continuing call end with the local connection timestamp:",error&&error.message||error);}
@@ -1099,7 +1121,7 @@ const RINGTONE_DB_NAME="whatsapp-local-ringtones",RINGTONE_STORE_NAME="media";
         "The call server did not confirm the status change in time."
       );
       if(!result.error&&result.data&&result.data.ok&&result.data.status===nextStatus){
-        if(nextStatus==="rejected"||nextStatus==="ended")void persistCallEvent(call,client,current,nextStatus==="rejected"?"declined":undefined);
+        if(nextStatus==="rejected"||nextStatus==="ended")void persistCallEvent(call,client,current,nextStatus==="rejected"?"declined":undefined,connectedAtForEnd);
         return {status:result.data.status,changed:!!result.data.changed};
       }
       serverFailure=result.error||new Error(result.data&&result.data.reason||"The call server did not confirm the status change.");
@@ -1108,7 +1130,7 @@ const RINGTONE_DB_NAME="whatsapp-local-ringtones",RINGTONE_STORE_NAME="media";
     let directFailure=null;
     try{
       const fallbackPatch={status:nextStatus,updated_at:new Date().toISOString()};
-      if(nextStatus==="ended"&&callConnectedAt)fallbackPatch.connected_at=callConnectedAt;
+      if(nextStatus==="ended"&&connectedAtForEnd)fallbackPatch.connected_at=connectedAtForEnd;
       const result=await withCallTimeout(
         client.from("aeroshell_calls").update(fallbackPatch)
           .eq("id",call.id).in("status",allowedStatuses).select("id,status").maybeSingle(),
@@ -1117,7 +1139,7 @@ const RINGTONE_DB_NAME="whatsapp-local-ringtones",RINGTONE_STORE_NAME="media";
       );
       if(result.error)directFailure=result.error;
       else if(result.data){
-        if(nextStatus==="rejected"||nextStatus==="ended"){void notifyCallEnded(call,client);void persistCallEvent(call,client,current,nextStatus==="rejected"?"declined":undefined);}
+        if(nextStatus==="rejected"||nextStatus==="ended"){void notifyCallEnded(call,client);void persistCallEvent(call,client,current,nextStatus==="rejected"?"declined":undefined,connectedAtForEnd);}
         return {status:result.data.status,changed:true};
       }
     }catch(error){directFailure=error;}
@@ -1129,11 +1151,11 @@ const RINGTONE_DB_NAME="whatsapp-local-ringtones",RINGTONE_STORE_NAME="media";
       );
       const state=latest&&latest.data&&latest.data.status;
       if(!latest.error&&state===nextStatus){
-        if(nextStatus==="rejected"||nextStatus==="ended")void persistCallEvent(call,client,current,nextStatus==="rejected"?"declined":undefined);
+        if(nextStatus==="rejected"||nextStatus==="ended")void persistCallEvent(call,client,current,nextStatus==="rejected"?"declined":undefined,connectedAtForEnd);
         return {status:state,changed:false};
       }
       if(!latest.error&&(nextStatus==="rejected"||nextStatus==="ended")&&["rejected","ended"].includes(state)){
-        void persistCallEvent(call,client,current,nextStatus==="rejected"?"declined":undefined);
+        void persistCallEvent(call,client,current,nextStatus==="rejected"?"declined":undefined,connectedAtForEnd);
         return {status:state,changed:false};
       }
     }catch(error){directFailure=directFailure||error;}
@@ -1156,15 +1178,20 @@ const RINGTONE_DB_NAME="whatsapp-local-ringtones",RINGTONE_STORE_NAME="media";
   }
   async function endCall(message){
     const call=activeCall;
-    busy=true;
-    let transitionError=null;
-    if(call&&!String(call.id).startsWith("pending-")){
-      try{await transitionCallStatus(call,"ended");}
-      catch(error){transitionError=error;console.warn("[calls] End-call status was not confirmed:",error&&error.message||error);}
-    }
+    // Release the local camera, microphone and overlay immediately. Server
+    // reconciliation continues with the captured call record and timestamp.
+    const transition=call&&!String(call.id).startsWith("pending-")
+      ?transitionCallStatus(call,"ended")
+      :null;
     cleanupLocal();
     if(message)say(message);
-    if(transitionError)say("The call ended on this phone, but the server could not confirm it. Check the internet connection.");
+    if(transition){
+      try{await transition;}
+      catch(error){
+        console.warn("[calls] End-call status was not confirmed:",error&&error.message||error);
+        say("The call ended on this phone, but the server could not confirm it. Check the internet connection.");
+      }
+    }
   }
   function applyMuteState(){
     const tracks=new Set();
