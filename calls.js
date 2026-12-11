@@ -825,6 +825,14 @@ const RINGTONE_DB_NAME="whatsapp-local-ringtones",RINGTONE_STORE_NAME="media";
         callTimer=setInterval(()=>{if(phase==="connected"){elapsed=Math.floor((Date.now()-callStart)/1000);updateConnectedDuration();}},1000);
       }else if(connection.connectionState==="failed"||connection.connectionState==="disconnected"){
         setPhase("connecting",directFallbackAttempted?"The encrypted direct connection is reconnecting…":"The TURN relay is reconnecting…");
+        if(connection.connectionState==="disconnected"&&iceDisconnectTimer===null){
+          iceDisconnectTimer=setTimeout(()=>{
+            iceDisconnectTimer=null;
+            if(pc===connection&&activeCall&&String(activeCall.id)===String(call.id)&&connection.connectionState==="disconnected"){
+              void endCall("The call connection could not recover. Check your internet and try again.");
+            }
+          },20000);
+        }
         if(connection.connectionState==="failed"){
           if(directFallbackLocalStarted){
             if(!directFallbackBusy)void endCall("The TURN relay and encrypted direct fallback both failed. Try again on a different network.");
