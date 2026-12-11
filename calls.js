@@ -25,6 +25,8 @@
   let pendingRecoveryPromise=null;
   let incomingOffer=null, callChannel=null, channelUser="", pendingSignals=new Map(), seenSignals=new Set();
   let incomingPollTimer=null,incomingPollBusy=false,incomingPollUser="",incomingPollVisibilityHandler=null,incomingPollLastErrorAt=0;
+  let callSignalPollTimer=null,callSignalPollBusy=false,callSignalPollGeneration=0,callSignalPollLastErrorAt=0;
+  const CALL_RECONNECT_GRACE_MS=45000;
   let callTimer=null, ringTimer=null, callSetupTimer=null, callPushReminderTimer=null, outgoingReachabilityTimer=null, outgoingReachabilityBusy=false, incomingRingingAckTimer=null, incomingRingingAckBusy=false, iceDisconnectTimer=null, callStart=0, callConnectedAt="", callConnectedId="", callConnectedPromise=null, elapsed=0, muted=false, cameraOff=false, speakerOn=false, callMinimized=false, busy=false, cameraFacingMode="user", cameraSwitchBusy=false;
   const PENDING_CALL_ACTION_KEY="wa_pending_native_call_action_v1";
   const DIRECT_FALLBACK_ICE_SERVERS=[{urls:"stun:stun.relay.metered.ca:80"},{urls:"stun:stun.cloudflare.com:3478"},{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}];
@@ -340,6 +342,8 @@ const RINGTONE_DB_NAME="whatsapp-local-ringtones",RINGTONE_STORE_NAME="media";
     if(outgoingReachabilityTimer!==null)clearInterval(outgoingReachabilityTimer);
     if(incomingRingingAckTimer!==null)clearInterval(incomingRingingAckTimer);
     if(iceDisconnectTimer!==null)clearTimeout(iceDisconnectTimer);
+    if(callSignalPollTimer!==null)clearInterval(callSignalPollTimer);
+    callSignalPollTimer=null;callSignalPollGeneration++;callSignalPollBusy=false;
     ringTimer=null;callTimer=null;callSetupTimer=null;callPushReminderTimer=null;outgoingReachabilityTimer=null;outgoingReachabilityBusy=false;incomingRingingAckTimer=null;incomingRingingAckBusy=false;iceDisconnectTimer=null;
   }
   function startCallPushReminders(callId,client){
@@ -610,7 +614,7 @@ const RINGTONE_DB_NAME="whatsapp-local-ringtones",RINGTONE_STORE_NAME="media";
       if(activeCall&&String(activeCall.id)===String(callId)&&phase!=="connected"){
         void endCall("The relay and direct connection could not establish a call. Check the network, then try again.");
       }
-    },22000);
+    },CALL_RECONNECT_GRACE_MS);
   }
   function armInitialRelayFallback(callId,connection){
     if(callSetupTimer!==null)clearTimeout(callSetupTimer);
@@ -623,7 +627,9 @@ const RINGTONE_DB_NAME="whatsapp-local-ringtones",RINGTONE_STORE_NAME="media";
     },10000);
   }
   function triggerIceFallback(callId,connection){
-    if(!activeCall||String(activeCall.id)!==String(callId)||pc!==connection||phase==="connected")return;
+    if(!activeCall||String(activeCall.id)!==String(callId)||pc!==connection)return;
+    const iceState=String(connection.iceConnectionState||"");
+    if(iceState==="connected"||iceState==="completed"||connection.connectionState==="connected")return;
     if(directFallbackAttempted||directFallbackBusy||directFallbackRequestSent||directFallbackLocalStarted)return;
     if(activeCall.direction==="outgoing")void startDirectFallbackFromCaller();
     else requestDirectFallback();
@@ -762,6 +768,7 @@ const RINGTONE_DB_NAME="whatsapp-local-ringtones",RINGTONE_STORE_NAME="media";
     const client=db(),current=me(),peer=call.caller_id===current.id?call.callee_id:call.caller_id;
     const connection=new RTCPeerConnection({iceServers:servers,iceTransportPolicy:"relay",iceCandidatePoolSize:1});
     pc=connection;
+    startCallSignalPolling(call.id);
     remoteStream=new MediaStream();
     connection.ontrack=event=>{
       const streams=event.streams&&event.streams[0];
@@ -790,7 +797,7 @@ const RINGTONE_DB_NAME="whatsapp-local-ringtones",RINGTONE_STORE_NAME="media";
              !["connected","completed"].includes(connection.iceConnectionState)){
             void endCall("The call connection could not recover. Check your internet and try again.");
           }
-        },25000);
+        },CALL_RECONNECT_GRACE_MS);
         triggerIceFallback(call.id,connection);
         return;
       }
@@ -806,7 +813,7 @@ const RINGTONE_DB_NAME="whatsapp-local-ringtones",RINGTONE_STORE_NAME="media";
                  connection.iceConnectionState==="disconnected"){
                 void endCall("The call connection could not recover. Check your internet and try again.");
               }
-            },15000);
+            },CALL_RECONNECT_GRACE_MS);
           }else triggerIceFallback(call.id,connection);
         },3500);
       }
@@ -831,11 +838,18 @@ const RINGTONE_DB_NAME="whatsapp-local-ringtones",RINGTONE_STORE_NAME="media";
             if(pc===connection&&activeCall&&String(activeCall.id)===String(call.id)&&connection.connectionState==="disconnected"){
               void endCall("The call connection could not recover. Check your internet and try again.");
             }
-          },20000);
+          },CALL_RECONNECT_GRACE_MS);
         }
         if(connection.connectionState==="failed"){
           if(directFallbackLocalStarted){
-            if(!directFallbackBusy)void endCall("The TURN relay and encrypted direct fallback both failed. Try again on a different network.");
+            if(!directFallbackBusy&&iceDisconnectTimer===null){
+              iceDisconnectTimer=setTimeout(()=>{
+                iceDisconnectTimer=null;
+                if(pc===connection&&activeCall&&String(activeCall.id)===String(call.id)&&connection.connectionState==="failed"){
+                  void endCall("The TURN relay and encrypted direct fallback both failed. Try again on a different network.");
+                }
+              },CALL_RECONNECT_GRACE_MS);
+            }
           }else if(activeCall.direction==="outgoing"){
             void startDirectFallbackFromCaller();
           }else{
@@ -1021,6 +1035,49 @@ const RINGTONE_DB_NAME="whatsapp-local-ringtones",RINGTONE_STORE_NAME="media";
       if(pc&&pc.remoteDescription){try{await pc.addIceCandidate(new RTCIceCandidate(candidate));}catch(_){}}
       else{const list=pendingSignals.get(signal.call_id)||[];list.push(signal);pendingSignals.set(signal.call_id,list);}
     }
+  }
+  function stopCallSignalPolling(){
+    if(callSignalPollTimer!==null)clearInterval(callSignalPollTimer);
+    callSignalPollTimer=null;
+    callSignalPollGeneration++;
+    callSignalPollBusy=false;
+  }
+  function startCallSignalPolling(callId){
+    stopCallSignalPolling();
+    const expectedId=String(callId),generation=callSignalPollGeneration;
+    const poll=async()=>{
+      if(generation!==callSignalPollGeneration)return;
+      const call=activeCall,current=me(),client=db();
+      if(!call||String(call.id)!==expectedId||!pc||!current||!client){
+        stopCallSignalPolling();
+        return;
+      }
+      if(callSignalPollBusy)return;
+      callSignalPollBusy=true;
+      try{
+        const {data,error}=await client.from("aeroshell_call_signals")
+          .select("id,call_id,from_user_id,to_user_id,kind,payload,created_at")
+          .eq("call_id",expectedId).eq("to_user_id",current.id)
+          .order("created_at",{ascending:true}).limit(200);
+        if(error)throw error;
+        for(const signal of data||[]){
+          if(generation!==callSignalPollGeneration||!activeCall||String(activeCall.id)!==expectedId)break;
+          if(!seenSignals.has(signal.id)){
+            try{await receiveSignal(signal);}
+            catch(error){seenSignals.delete(signal.id);throw error;}
+          }
+        }
+      }catch(error){
+        if(Date.now()-callSignalPollLastErrorAt>15000){
+          console.warn("[calls] Signal recovery poll failed:",error&&error.message||error);
+          callSignalPollLastErrorAt=Date.now();
+        }
+      }finally{
+        if(generation===callSignalPollGeneration)callSignalPollBusy=false;
+      }
+    };
+    void poll();
+    callSignalPollTimer=setInterval(()=>void poll(),1800);
   }
   async function acceptCall(){
     if(!activeCall||phase!=="incoming"||busy)return;
