@@ -1381,3 +1381,15 @@ html.theme-dark,html.theme-dark body,body.theme-dark{color-scheme:dark;backgroun
 .message-meta .message-read-status.is-failed,.message-meta .message-read-status.is-failed svg,.preview-check.is-failed{color:#d9534f!important}
 .message-meta .message-read-status.is-sent,.message-meta .message-read-status.is-sent svg,.preview-check.is-delivered{color:#7a8b91!important}
 .theme-dark .message-meta .message-read-status.is-queued,.theme-dark .message-meta .message-read-status.is-queued svg{color:#e3b45b!important}
+
+
+/* Mobile safe-area and touch feedback stability pass. */
+.app-screen{padding-top:env(safe-area-inset-top,0px)}
+.app-screen button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.sidebar-header .icon-button,.conversation-header .icon-button,.screen-header .icon-button,.details-header .icon-button,.settings-detail-header .icon-button{min-width:40px;min-height:40px}
+.chat-row,.mobile-tab,.rail-button,.icon-button,.primary-button,.secondary-button,.wa-call-history-row{transition:transform .16s ease,background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease}
+.chat-row:active,.mobile-tab:active,.rail-button:active,.icon-button:active,.primary-button:active,.secondary-button:active,.wa-call-history-row:active{transform:scale(.985)}
+@media(prefers-reduced-motion:reduce){
+  .chat-row,.mobile-tab,.rail-button,.icon-button,.primary-button,.secondary-button,.wa-call-history-row{transition:none!important;animation:none!important}
+  .chat-row:active,.mobile-tab:active,.rail-button:active,.icon-button:active,.primary-button:active,.secondary-button:active,.wa-call-history-row:active{transform:none}
+}
