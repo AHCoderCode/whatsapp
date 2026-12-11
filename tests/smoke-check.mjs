@@ -86,10 +86,10 @@ check("media, privacy, subgroup and synced-list handlers are present", () => {
   includes(files.app, "WhatsAppFeatureGaps.onBackendData");
 });
 check("feature-gap module is in the app shell cache", () => {
-  includes(files.html, "/feature-gaps.js?v=whatsapp-secure-release-20261123a");
-  includes(files.sw, "/feature-gaps.js?v=whatsapp-secure-release-20261123a");
-  includes(files.html, "/group-calls.js?v=whatsapp-secure-release-20261123a");
-  includes(files.sw, "/group-calls.js?v=whatsapp-secure-release-20261123a");
+  includes(files.html, "/feature-gaps.js?v=whatsapp-stability-20261211a");
+  includes(files.sw, "/feature-gaps.js?v=whatsapp-stability-20261211a");
+  includes(files.html, "/group-calls.js?v=whatsapp-stability-20261211a");
+  includes(files.sw, "/group-calls.js?v=whatsapp-stability-20261211a");
 });
 check("inline HTML scripts parse", () => {
   const scripts = [...files.html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
@@ -200,7 +200,7 @@ check("web/PWA clients receive an actionable update banner while Android checks 
 });
 
 check("every Android Update tap refreshes and installs only the newest published APK", () => {
-  includes(files.updater, 'const APP_BUILD = "whatsapp-secure-release-20261123a"');
+  includes(files.updater, 'const APP_BUILD = "whatsapp-stability-20261211a"');
   includes(files.updater, "installAfterFreshCheck = true");
   includes(files.updater, "repeatFreshCheckAfterCurrent = true");
   includes(files.updater, "check(true)");
@@ -355,7 +355,7 @@ check("missed and connected call events are synced as WhatsApp-style chat cards"
   includes(files.app, "Missed incoming ");
 });
 check("declining an incoming call creates an explicit declined event for the caller", () => {
-  includes(files.calls, "async function persistCallEvent(call,client,current,outcomeOverride)");
+  includes(files.calls, "async function persistCallEvent(call,client,current,outcomeOverride,connectedAtOverride)");
   includes(files.calls, 'nextStatus==="rejected"?"declined":undefined');
   includes(files.push, 'outcome: call.status === "rejected" ? "declined"');
   includes(files.push, 'prior.outcome === "missed" && event.outcome !== "missed"');
@@ -1165,7 +1165,10 @@ check("accept, decline and hang-up use verified call-state transitions", () => {
   includes(files.calls, "await withCallTimeout(callConnectedPromise,2500");
   includes(files.calls, 'await transitionCallStatus(call,"accepted",client,current)');
   includes(files.calls, 'await transitionCallStatus(call,"rejected")');
-  includes(files.calls, 'await transitionCallStatus(call,"ended")');
+  includes(files.calls, 'const transition=call&&!String(call.id).startsWith("pending-")');
+  includes(files.calls, 'transitionCallStatus(call,"ended")');
+  includes(files.calls, 'cleanupLocal();');
+  includes(files.calls, 'try{await transition;}');
   includes(files.push, "async function transitionCall(userId: string, body: any, authorization: string)");
   includes(files.push, 'body.action === "transition-call"');
   includes(files.push, 'call.callee_id !== userId');
@@ -1309,7 +1312,7 @@ check("call overlay has a full-screen native-app presentation", () => {
 check("welcome screen is responsive across phones, tablets and desktop safe areas", () => {
   includes(files.html, "entry.css?v=whatsapp-entry-20261116c");
   includes(files.sw, "/entry.css?v=whatsapp-entry-20261116c");
-  includes(files.sw, "whatsapp-final-shell-v86");
+  includes(files.sw, "whatsapp-stability-shell-v87");
   includes(files.entryCss, "env(safe-area-inset-top)");
   includes(files.entryCss, "env(safe-area-inset-bottom)");
   includes(files.entryCss, "@media (max-width: 880px)");
