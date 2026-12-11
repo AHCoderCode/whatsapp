@@ -642,7 +642,7 @@ check("sent text messages can be edited and the UI displays an edited marker", (
   includes(files.app, "data-dialog-action='save-edited-message'");
   includes(files.app, 'action==="edit-message"');
   includes(files.backend, "editBackendMessage=editMessage");
-  includes(files.backend, "const editedAt=new Date().toISOString()");
+  includes(files.backend, "editedAt=new Date().toISOString()");
   includes(files.backend, ".update({body,edited_at:editedAt})");
   includes(files.app, "message-edited-label");
 });
