@@ -99,16 +99,37 @@ check("inline HTML scripts parse", () => {
 });
 check("manifest is valid JSON", () => JSON.parse(files.manifest));
 check("CSS braces balance", () => assert.equal((files.css.match(/{/g)||[]).length, (files.css.match(/}/g)||[]).length));
-check("returning to Chats clears archived, locked and stale search filters", () => {
-  includes(files.app, 'else if (next==="chats") { filter="all"; searchQuery=""; const search=$("#chat-search"); if(search) search.value=""; }');
-  includes(files.app, 'if(action==="back-to-list"){setView("chats");return;}');
+check("archived conversations return to their source list and support native Back", () => {
+  includes(files.app, 'let chatListReturnView = "chats";');
+  includes(files.app, "waConversation: true");
+  includes(files.app, 'window.addEventListener("popstate"');
+  includes(files.app, "function returnToChatList()");
+  includes(files.app, 'if(action==="back-to-list"){returnToChatList();return;}');
   includes(files.app, 'if(t.dataset.view){setView(t.dataset.view);return;}');
 });
+check("attachment sends reconcile uncertain message inserts before deleting storage objects", () => {
+  includes(files.backend, "async function insertStoredAttachmentMessage(row)");
+  includes(files.backend, "WA_ATTACHMENT_STATE_UNKNOWN");
+  includes(files.backend, '.eq("attachment_path",row.attachment_path).maybeSingle()');
+  includes(files.backend, 'if(error.code!==WA_ATTACHMENT_STATE_UNKNOWN)');
+});
+check("mobile app respects system safe areas and accessible reduced-motion preferences", () => {
+  includes(files.css, ".app-screen{padding-top:env(safe-area-inset-top,0px)}");
+  includes(files.css, "min-width:40px;min-height:40px");
+  includes(files.css, "@media(prefers-reduced-motion:reduce)");
+});
+check("calls recover after prolonged disconnects and do not ring indefinitely", () => {
+  includes(files.calls, '},60000);');
+  includes(files.calls, "25000");
+  includes(files.calls, "The call connection could not recover.");
+  includes(files.calls, 'const transition=call&&!String(call.id).startsWith("pending-")');
+  includes(files.backend, '.limit(500)');
+});
 check("current asset version is shared by HTML and service worker", () => {
-  includes(files.html, "whatsapp-secure-release-20261123a");
-  includes(files.sw, "whatsapp-secure-release-20261123a");
-  includes(files.manifest, "whatsapp-secure-release-20261123a");
-  includes(files.sw, "whatsapp-final-shell-v86");
+  includes(files.html, "whatsapp-stability-20261211a");
+  includes(files.sw, "whatsapp-stability-20261211a");
+  includes(files.manifest, "whatsapp-stability-20261211a");
+  includes(files.sw, "whatsapp-stability-shell-v87");
 });
 check("mobile settings use a full-width account detail pane", () => {
   includes(files.css, ".settings-layout{display:flex!important;flex-direction:column!important");
@@ -191,10 +212,10 @@ check("every Android Update tap refreshes and installs only the newest published
   includes(files.nativeActivity, "No older release was installed.");
 });
 check("PWA app shell and service worker share the current update build", () => {
-  includes(files.html, "whatsapp-secure-release-20261123a");
-  includes(files.sw, "whatsapp-secure-release-20261123a");
-  includes(files.manifest, "whatsapp-secure-release-20261123a");
-  includes(files.sw, "whatsapp-final-shell-v86");
+  includes(files.html, "whatsapp-stability-20261211a");
+  includes(files.sw, "whatsapp-stability-20261211a");
+  includes(files.manifest, "whatsapp-stability-20261211a");
+  includes(files.sw, "whatsapp-stability-shell-v87");
 });
 check("Android update remains available from Settings after dismissing the banner", () => {
   includes(files.app, '["updates","download","App updates"]');
