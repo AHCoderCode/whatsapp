@@ -302,9 +302,11 @@
   }
 
   const CALL_MESSAGE_PREFIX="wa-call-event:v1:";
+  const DELETED_MESSAGE_BODY="wa-deleted:v1";
   function localMessage(row, me, chat) {
     const stamp=new Date(row.created_at);
-    const rawBody=row.message_type==="voice"?"🎤 Voice message":(row.body||(row.attachment_name?"📎 "+row.attachment_name:""));
+    const deleted=row.body===DELETED_MESSAGE_BODY;
+    const rawBody=deleted?"This message was deleted":row.message_type==="voice"?"🎤 Voice message":(row.body||(row.attachment_name?"📎 "+row.attachment_name:""));
     let callEvent=null;
     if(row.message_type==="text"&&typeof row.body==="string"&&row.body.startsWith(CALL_MESSAGE_PREFIX)){
       try{
@@ -319,8 +321,8 @@
     const direction=callEvent?(callEvent.callerId===String(me.id)?"Outgoing ":"Incoming "):"";
     const declinedByMe=!!(callEvent&&callEvent.outcome==="declined"&&callEvent.calleeId===String(me.id));
     const callKind=callEvent?(callEvent.mediaType==="video"?"video":"voice"):"";
-    const body=callEvent?(callEvent.outcome==="declined"?(declinedByMe?"You declined the "+callKind+" call":"Your "+callKind+" call was declined"):(callEvent.outcome==="missed"?"Missed ":direction)+callKind+" call"):rawBody;
-    return {id:row.id,from:row.sender_id===me.id?"me":"them",text:body,callEvent,
+    const body=deleted?rawBody:callEvent?(callEvent.outcome==="declined"?(declinedByMe?"You declined the "+callKind+" call":"Your "+callKind+" call was declined"):(callEvent.outcome==="missed"?"Missed ":direction)+callKind+" call"):rawBody;
+    return {id:row.id,from:row.sender_id===me.id?"me":"them",text:body,deleted,callEvent,
       time:stamp.toLocaleTimeString([],{hour:"numeric",minute:"2-digit",hour12:true}),
       date:stamp.toDateString()===new Date().toDateString()?"TODAY":stamp.toDateString()===new Date(Date.now()-86400000).toDateString()?"YESTERDAY":stamp.toLocaleDateString([],{month:"short",day:"numeric",...(stamp.getFullYear()!==new Date().getFullYear()?{year:"numeric"}:{})}),
       createdAt:row.created_at,editedAt:row.edited_at||"",status:"sent",reactions:[],sender:row.sender_id===me.id?"You":(chat&&chat.name)||"Member",
@@ -1097,21 +1099,118 @@
     return true;
   }
 
-  async function hideMessageForMe(messageId){
+  function findLocalMessage(messageId){
+    const state=appState();
+    for(const chat of state&&Array.isArray(state.chats)?state.chats:[]){
+      const index=(chat.messages||[]).findIndex(message=>String(message.id)===String(messageId));
+      if(index>=0)return{chat,index,message:chat.messages[index]};
+    }
+    return null;
+  }
+  function refreshChatPreview(chat){
+    const rows=Array.isArray(chat.messages)?chat.messages:[];
+    const last=rows[rows.length-1]||null;
+    chat.preview=last?(last.poll?"📊 Poll: "+last.poll.question:last.event?"📅 Event: "+last.event.title:String(last.text||last.attachmentName||"")):"";
+    chat.time=last?String(last.time||""):"";
+    chat.lastOutgoing=!!(last&&last.from==="me");
+    chat.lastMessageType=last?(last.messageType||"text"):"text";
+  }
+  function renderMessageMutation(chats){
+    Array.from(new Set((chats||[]).filter(Boolean))).forEach(refreshChatPreview);
+    bridge.saveState();
+    bridge.renderSidebar();
+    bridge.renderMain();
+    void persistCurrentOfflineSnapshot();
+  }
+  function removeLocalMessages(messageIds){
+    const wanted=new Set((messageIds||[]).map(String));
+    const snapshots=[];
+    const state=appState();
+    for(const chat of state&&Array.isArray(state.chats)?state.chats:[]){
+      const rows=chat.messages||[];
+      rows.forEach((message,index)=>{if(wanted.has(String(message.id)))snapshots.push({chat,message,index,removed:true});});
+    }
+    snapshots.slice().sort((a,b)=>a.chat===b.chat?b.index-a.index:0).forEach(snapshot=>{
+      snapshot.chat.messages.splice(snapshot.index,1);
+    });
+    renderMessageMutation(snapshots.map(item=>item.chat));
+    return snapshots;
+  }
+  function restoreMessageSnapshots(snapshots){
+    const entries=(snapshots||[]).slice().sort((a,b)=>{
+      const same=a.chat===b.chat;
+      return same?a.index-b.index:0;
+    });
+    for(const snapshot of entries){
+      if(snapshot.removed)snapshot.chat.messages.splice(Math.min(snapshot.index,snapshot.chat.messages.length),0,snapshot.message);
+      else Object.assign(snapshot.message,snapshot.original);
+    }
+    renderMessageMutation(entries.map(item=>item.chat));
+  }
+  async function hideMessagesForMe(messageIds){
     const me=getUser();
     if(!me||!me.isSupabase)throw new Error("Sign in to remove a synced message.");
-    if(!/^[0-9a-f-]{36}$/i.test(String(messageId||"")))throw new Error("This message is only in the local preview.");
-    const {error}=await db.from("aeroshell_message_hides").insert({message_id:messageId,user_id:me.id});
-    if(error&&error.code!=="23505")throw error;
-    await loadData(true);
+    const ids=Array.from(new Set((Array.isArray(messageIds)?messageIds:[messageIds]).map(String).filter(id=>/^[0-9a-f-]{36}$/i.test(id))));
+    if(!ids.length)return 0;
+    const snapshots=removeLocalMessages(ids);
+    try{
+      const rows=ids.map(messageId=>({message_id:messageId,user_id:me.id}));
+      const {error}=await db.from("aeroshell_message_hides").insert(rows);
+      if(error&&error.code!=="23505")throw error;
+      return ids.length;
+    }catch(error){
+      restoreMessageSnapshots(snapshots);
+      throw error;
+    }
+  }
+  async function hideMessageForMe(messageId){
+    const count=await hideMessagesForMe([messageId]);
+    if(!count)throw new Error("This message is not available to remove.");
+    return true;
   }
   async function deleteMessageForEveryone(messageId){
     const me=getUser();
     if(!me||!me.isSupabase)throw new Error("Sign in to delete a synced message.");
-    const {data,error}=await db.from("aeroshell_messages").delete().eq("id",messageId).eq("sender_id",me.id).select("id").maybeSingle();
-    if(error)throw error;
-    if(!data)throw new Error("Only the person who sent a message can delete it for everyone.");
-    await loadData(true);
+    if(!/^[0-9a-f-]{36}$/i.test(String(messageId||"")))throw new Error("This message is not synced to the account backend.");
+    const entry=findLocalMessage(messageId);
+    if(!entry||entry.message.from!=="me")throw new Error("Only the person who sent a message can delete it for everyone.");
+    const message=entry.message,chat=entry.chat;
+    const isText=(message.messageType||"text")==="text";
+    const snapshot={chat,message,index:entry.index,removed:!isText,original:Object.assign({},message)};
+    if(isText){
+      message.text="This message was deleted";
+      message.deleted=true;
+      message.editedAt="";
+      message.attachmentPath="";
+      message.attachmentName="";
+      message.attachmentMime="";
+      message.attachmentSize=0;
+      message.poll=null;
+      message.event=null;
+    }else chat.messages.splice(entry.index,1);
+    renderMessageMutation([chat]);
+    try{
+      if(isText){
+        const {data,error}=await db.from("aeroshell_messages")
+          .update({body:DELETED_MESSAGE_BODY,edited_at:null})
+          .eq("id",messageId).eq("sender_id",me.id).eq("message_type","text")
+          .select("id").maybeSingle();
+        if(error)throw error;
+        if(!data)throw new Error("Only your own text messages can be deleted for everyone.");
+      }else{
+        const {data,error}=await db.from("aeroshell_messages").delete()
+          .eq("id",messageId).eq("sender_id",me.id).select("id").maybeSingle();
+        if(error)throw error;
+        if(!data)throw new Error("Only your own messages can be deleted for everyone.");
+        if(message.attachmentPath){
+          void db.storage.from(ATTACHMENT_BUCKET).remove([message.attachmentPath]).catch(()=>{});
+        }
+      }
+      return true;
+    }catch(error){
+      restoreMessageSnapshots([snapshot]);
+      throw error;
+    }
   }
   async function editMessage(messageId,value){
     const me=getUser(),body=String(value||"").trim();
@@ -1119,12 +1218,23 @@
     if(!body)throw new Error("A message cannot be empty.");
     if(body.length>2000)throw new Error("Messages are limited to 2,000 characters.");
     if(!/^[0-9a-f-]{36}$/i.test(String(messageId||"")))throw new Error("This message is not synced to the account backend.");
-    const {data,error}=await db.from("aeroshell_messages").update({body,edited_at:new Date().toISOString()})
-      .eq("id",messageId).eq("sender_id",me.id).eq("message_type","text").select("id").maybeSingle();
-    if(error)throw error;
-    if(!data)throw new Error("Only your own text messages can be edited.");
-    await loadData(true);
-    return true;
+    const entry=findLocalMessage(messageId);
+    if(!entry||entry.message.from!=="me"||(entry.message.messageType||"text")!=="text")throw new Error("Only your own text messages can be edited.");
+    const message=entry.message,chat=entry.chat,editedAt=new Date().toISOString();
+    const snapshot={chat,message,index:entry.index,removed:false,original:Object.assign({},message)};
+    message.text=body;
+    message.editedAt=editedAt;
+    renderMessageMutation([chat]);
+    try{
+      const {data,error}=await db.from("aeroshell_messages").update({body,edited_at:editedAt})
+        .eq("id",messageId).eq("sender_id",me.id).eq("message_type","text").select("id").maybeSingle();
+      if(error)throw error;
+      if(!data)throw new Error("Only your own text messages can be edited.");
+      return true;
+    }catch(error){
+      restoreMessageSnapshots([snapshot]);
+      throw error;
+    }
   }
   async function forwardMessage(targetChatId,sourceMessageId,sourceText){
     const me=getUser(),s=appState(),body=String(sourceText||"").trim();
@@ -2254,13 +2364,13 @@
   bridge.isBackendUserOnline=isBackendUserOnline;
   bridge.setBackendChatActivity=(activity,active,chatId)=>setChatActivity(activity,active,chatId?getChatById(chatId):currentSelectedChat());
   bridge.sendBackendMessage=sendMessage;bridge.searchBackendPeople=searchPeople;bridge.requestBackend=sendRequest;bridge.markAllBackendRead=markAllRead;
-  bridge.hideBackendMessage=hideMessageForMe;bridge.deleteBackendMessage=deleteMessageForEveryone;bridge.editBackendMessage=editMessage;bridge.forwardBackendMessage=forwardMessage;bridge.reactBackendMessage=toggleMessageReaction;
+  bridge.hideBackendMessage=hideMessageForMe;bridge.hideBackendMessages=hideMessagesForMe;bridge.deleteBackendMessage=deleteMessageForEveryone;bridge.editBackendMessage=editMessage;bridge.forwardBackendMessage=forwardMessage;bridge.reactBackendMessage=toggleMessageReaction;
   bridge.uploadBackendAttachment=uploadStoredAttachment;bridge.shareIncomingContent=shareIncomingContent;bridge.blockBackendUser=blockUser;bridge.reportBackendUser=reportUser;bridge.sendBackendPoll=sendPoll;bridge.voteBackendPoll=votePoll;bridge.sendBackendEvent=sendEvent;bridge.respondBackendEvent=respondToEvent;
   window.waBackendEnablePush=enableDevicePush;
   window.waBackendUpdatePushPreferences=updateDevicePushPreferences;
   window.waBackendTestCallPush=testCallPush;
   window.waBackendOpenLinkedDevices=openLinkedDevices;
-  window.waBackend={client:db,load:()=>loadData(false),openMessageNotification,safeError,searchPeople,sendMessage,hideMessageForMe,deleteMessageForEveryone,editMessage,forwardMessage,toggleMessageReaction,markAllRead,enableDevicePush,updateDevicePushPreferences,testCallPush,openLinkedDevices,revokeLinkedDevice};
+  window.waBackend={client:db,load:()=>loadData(false),openMessageNotification,safeError,searchPeople,sendMessage,hideMessageForMe,hideMessagesForMe,deleteMessageForEveryone,editMessage,forwardMessage,toggleMessageReaction,markAllRead,enableDevicePush,updateDevicePushPreferences,testCallPush,openLinkedDevices,revokeLinkedDevice};
   function showStartupRecovery(message) {
     if(typeof window.waShowStartupRecovery==="function")window.waShowStartupRecovery(String(message||"WhatsApp is still reconnecting. Retry when your connection is available."));
     else{
