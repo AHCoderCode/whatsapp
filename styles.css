@@ -46,7 +46,7 @@ button,input,textarea,select{max-width:100%}
 .request-info,.chat-copy,.setting-copy,.community-copy{min-width:0}
 #install-app-button{display:flex;align-items:center;justify-content:center;width:calc(100% - 40px);max-width:420px;min-height:44px;margin:14px auto 3px;padding:10px 16px;border:1px solid #008f72;border-radius:10px;background:#00a884;color:#fff;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 3px 8px #008f7218}
 #install-app-button:hover{background:#008f72}
-#install-app-button:focus-visible,.wa-call-window button:focus-visible{outline:3px solid #69a9ff;outline-offset:3px}
+#install-app-button:focus-visible,.wa-call-window button:focus-visible{outline:3px solid #00a884;outline-offset:3px}
 #call-overlay-root{position:relative;z-index:10000}
 .wa-call-backdrop{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;overflow:auto;padding:16px;background:rgba(13,25,29,.68);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .wa-call-window{width:min(520px,100%);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;gap:0;overflow:hidden;background:#f8fbfc;color:#102126;border:1px solid #d8e1e4;border-radius:20px;box-shadow:0 24px 80px #0004}
@@ -1251,7 +1251,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,[role="button"]:
 .wa-call-mini-restore,.wa-call-mini-end{min-height:40px;padding:0 12px;border:0;border-radius:10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
 .wa-call-mini-restore{background:#fff;color:#202124}
 .wa-call-mini-end{background:#df3e52;color:#fff}
-.wa-call-mini button:focus-visible,.wa-call-minimize:focus-visible{outline:3px solid #75b9ff;outline-offset:3px}
+.wa-call-mini button:focus-visible,.wa-call-minimize:focus-visible{outline:3px solid #00a884;outline-offset:3px}
 @media(min-width:701px){
   .wa-call-mini{left:auto;right:22px;bottom:22px;width:min(460px,calc(100vw - 44px));margin:0}
 }
