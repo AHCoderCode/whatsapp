@@ -141,3 +141,12 @@ The maintenance branch `fix/mobile-navigation-attachments-calls-20261211` adds a
 The mobile UI receives consistent 40 px header tap targets, restrained interaction transitions, and reduced-motion handling. The PWA asset version and service-worker cache are advanced together to prevent stale clients from mixing old and new scripts.
 
 These are source-level reliability improvements, not a Play Store sign-off. The branch still requires the two-account/two-device matrix above, especially attachments in both directions, incoming/outgoing audio and video calls on separate networks, interrupted network recovery, and narrow-screen / landscape Android navigation. This app remains an independent messaging product and does not become the official WhatsApp client or gain end-to-end encryption through this patch.
+
+
+## December 11, 2026 UI and interaction pass
+
+The follow-up UI branch switches the first visit directly into the animated startup sequence, holds it briefly while session restoration completes, and opens the signed-in Chats experience after hydration. The mobile navigation now includes Chats, Updates, Communities, Calls, and Settings. The app shell receives a more consistent WhatsApp-inspired visual treatment, smoother menu/dialog/toast and touch feedback transitions, and no pointer-only blue focus outlines while preserving keyboard focus visibility.
+
+Message edits and deletes now update the local conversation immediately and reconcile in the background. Text deletion persists a tombstone in the existing text-message update policy so both participants see the deletion marker; file/voice messages use the existing sender-delete policy. Delete/edit failures roll back the local change and show an error. Clear-chat now hides messages in one idempotent backend request instead of waiting through one request per message.
+
+CI source assertions cover the optimistic mutation paths, rollback helpers, startup/entry behavior, and focus styling. This is still a source-level check, not a device certification or an exact copy of the official WhatsApp client. Two-account attachment tests and real audio/video call tests remain part of Play Store release verification.
