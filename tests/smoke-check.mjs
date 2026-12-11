@@ -849,7 +849,7 @@ check("call setup has an early ICE fallback and bounded connection timeout", () 
   includes(files.calls,"armInitialRelayFallback");
   includes(files.calls,"triggerIceFallback");
   includes(files.calls,"},10000);");
-  includes(files.calls,"},22000);");
+  includes(files.calls,"},CALL_RECONNECT_GRACE_MS);");
 });
 check("video calls support camera switching and use a reduced 480p frame budget", () => {
   includes(files.calls,"data-wa-call='switch-camera'");
