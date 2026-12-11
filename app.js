@@ -417,14 +417,15 @@
     app.classList.toggle("mobile-conversation-open",isMobile && selectedChatId!==null);
   }
   function messageHTML(message, chat) {
+    const deletedMessage=!!message.deleted||String(message.text||"")==="This message was deleted";
     const callEvent=message.callEvent||null;
     const callerIsMe=!!callEvent&&String(callEvent.callerId)===String(currentUser&&currentUser.id);
     const outgoing = message.from==="me";
     const visualOutgoing=callEvent?callerIsMe:outgoing;
     const sender = !outgoing&&chat.type==="group" ? "<span class='message-sender'>" + esc(message.sender || "Group member") + "</span>" : "";
     const time = esc(message.time || "");
-    const edited = message.editedAt ? "<span class='message-edited-label' title='Message edited'>Edited</span>" : "";
-    const reactions = message.reactions && message.reactions.length ? "<span class='reaction'>" + esc(message.reactions.join(" ")) + "</span>" : "";
+    const edited = !deletedMessage&&message.editedAt ? "<span class='message-edited-label' title='Message edited'>Edited</span>" : "";
+    const reactions = !deletedMessage&&message.reactions && message.reactions.length ? "<span class='reaction'>" + esc(message.reactions.join(" ")) + "</span>" : "";
     const isRead=message.status==="read";
     const isDelivered=isRead||message.status==="delivered";
     const isQueued=message.status==="queued";
@@ -432,7 +433,7 @@
     const tickIcon=isQueued?"clock":isFailed?"x":isDelivered?"checks":"check";
     const tickClass=isQueued?"is-queued":isFailed?"is-failed":isRead?"is-read":isDelivered?"is-delivered":"is-sent";
     const tickLabel=isQueued?"Waiting for connection":isFailed?"Could not send":isRead?"Read by recipient":isDelivered?"Delivered":"Sent";
-    const checks=outgoing&&!callEvent?"<span class='message-read-status "+tickClass+"' title='"+tickLabel+"' aria-label='"+tickLabel+"'>"+icon(tickIcon)+"</span>":"";
+    const checks=outgoing&&!callEvent&&!deletedMessage?"<span class='message-read-status "+tickClass+"' title='"+tickLabel+"' aria-label='"+tickLabel+"'>"+icon(tickIcon)+"</span>":"";
     const isVoiceAttachment = message.attachmentType==="voice" || message.messageType==="voice";
     const voiceDurationMs=Math.max(0,Math.min(120000,Number(message.voiceDurationMs)||0));
     const voiceDurationSeconds=Math.ceil(voiceDurationMs/1000);
@@ -465,9 +466,10 @@
     const callTitle=declinedCall?(callerIsMe?"Your "+callKind+" call was declined":"You declined the "+callKind+" call"):missedCall?(callerIsMe?"Missed outgoing ":"Missed incoming ")+callKind+" call":(callerIsMe?"Outgoing ":"Incoming ")+callKind+" call";
     const callDetail=declinedCall?(callerIsMe?"The other person declined your call":"Declined"):missedCall?"Not answered":(durationSeconds?"Duration "+durationLabel:"Call connected");
     const callEventCard=callEvent?"<div class='wa-call-event-card "+(declinedCall?"declined":missedCall?"missed":"completed")+"' role='group' aria-label='"+esc(callTitle)+"'><span class='wa-call-event-icon'>"+icon(mediaType==="video"?"video":"phone")+"</span><span class='wa-call-event-copy'><strong>"+esc(callTitle)+"</strong><small>"+esc(callDetail)+"</small></span></div>":"";
-    const messageLabel = callEvent?callTitle:((outgoing ? "You: " : (chat.name || "Contact") + ": ") + String(message.text || message.attachmentName || "Message").slice(0,100));
-    const bubbleContent=callEvent?callEventCard:(sender+forwardedLabel+replyQuote+"<span class='message-text'>"+textBody+"</span>"+pollCard+eventCard+attachmentAction);
-    return "<div class='message-row " + (visualOutgoing?"outgoing":"incoming") + (callEvent?" call-event-message":"") + selected + "' data-message-id='" + esc(message.id) + "' tabindex='0' aria-label='" + esc(messageLabel) + "'><div class='message-bubble'>" + bubbleContent + "<span class='message-meta'>" + edited + time + checks + "</span>" + reactions + "</div></div>";
+    const messageLabel = deletedMessage?"This message was deleted":callEvent?callTitle:((outgoing ? "You: " : (chat.name || "Contact") + ": ") + String(message.text || message.attachmentName || "Message").slice(0,100));
+    const deletedMarkup="<span class='deleted-message-label'>"+icon("slash")+"<em>This message was deleted</em></span>";
+    const bubbleContent=deletedMessage?deletedMarkup:callEvent?callEventCard:(sender+forwardedLabel+replyQuote+"<span class='message-text'>"+textBody+"</span>"+pollCard+eventCard+attachmentAction);
+    return "<div class='message-row " + (visualOutgoing?"outgoing":"incoming") + (callEvent?" call-event-message":"") + (deletedMessage?" deleted-message":"") + selected + "' data-message-id='" + esc(message.id) + "' tabindex='0' aria-label='" + esc(messageLabel) + "'><div class='message-bubble'>" + bubbleContent + "<span class='message-meta'>" + edited + time + checks + "</span>" + reactions + "</div></div>";
   }
   function syncMessageSelectionUI() {
     const bar=$("#message-selection-toolbar",main),header=$(".conversation-header",main),chat=currentChat();
@@ -483,7 +485,7 @@
   }
   function selectMessageForActions(row) {
     messageReactionPickerOpen=false;const chat=currentChat();if(!chat||!row)return;
-    const message=chat.messages.find(m=>String(m.id)===String(row.dataset.messageId));if(!message)return;
+    const message=chat.messages.find(m=>String(m.id)===String(row.dataset.messageId));if(!message||message.deleted)return;
     if(selectedMessages.length&&String(selectedMessages[0].chatId)===String(chat.id)){
       const index=selectedMessages.findIndex(item=>String(item.id)===String(message.id));
       if(index>=0)selectedMessages.splice(index,1);else selectedMessages.push(selectedMessageData(message,chat));
@@ -1948,9 +1950,11 @@ function openSharedItemsDialog(chat,kind) {
     if(action==="delete-chat"){if(!confirm("Delete this local demo chat and its messages?"))return;state.chats=state.chats.filter(c=>c.id!==chat.id);if(selectedChatId===chat.id)selectedChatId=null;save();renderSidebar();renderMain();toast("Local chat deleted.");return;}
     if(action==="clear-chat"){
       if(!confirm("Clear messages from your view? This will not delete messages for the other person."))return;
-      if(currentUser&&currentUser.isSupabase&&window.waAppBridge&&typeof window.waAppBridge.hideBackendMessage==="function"){
-        const rows=(chat.messages||[]).filter(m=>m.id);
-        void (async()=>{try{for(const message of rows)await window.waAppBridge.hideBackendMessage(message.id);chat.messages=[];chat.preview="";save();renderSidebar();renderMain();toast("Messages cleared from your view.");}catch(error){toast("Could not clear this chat: "+String(error&&error.message||"Unknown error"));}})();
+      if(currentUser&&currentUser.isSupabase&&window.waAppBridge&&typeof window.waAppBridge.hideBackendMessages==="function"){
+        const ids=(chat.messages||[]).map(message=>message.id).filter(Boolean);
+        void Promise.resolve(window.waAppBridge.hideBackendMessages(ids))
+          .then(()=>toast("Messages cleared from your view."))
+          .catch(error=>toast("Could not clear this chat: "+String(error&&error.message||"Unknown error")));
         return;
       }
       chat.messages=[];chat.preview="";save();renderMain();toast("Messages cleared from this device.");return;
@@ -2404,22 +2408,19 @@ function openSharedItemsDialog(chat,kind) {
         if(!updated){toast("A message cannot be empty.");return;}
         if(updated.length>2000){toast("Messages are limited to 2,000 characters.");return;}
         const targetChat=(state.chats||[]).find(c=>String(c.id)===String(ref.chatId));
-        const run=async()=>{
-          try{
-            if(currentUser&&currentUser.isSupabase){
-              if(!window.waAppBridge||typeof window.waAppBridge.editBackendMessage!=="function")throw new Error("Message editing is not ready. Refresh the app and retry.");
-              await window.waAppBridge.editBackendMessage(ref.id,updated);
-            }else{
-              const message=targetChat&&(targetChat.messages||[]).find(m=>String(m.id)===String(ref.id));
-              if(!message||message.from!=="me")throw new Error("That message is no longer available to edit.");
-              message.text=updated;message.editedAt=new Date().toISOString();
-              if(targetChat.messages[targetChat.messages.length-1]===message)targetChat.preview=updated;
-              saveState();renderSidebar();renderMain();
-            }
-            closeDialog();dismissMessageSelection(false);toast("Message edited.");
-          }catch(error){toast("Could not edit message: "+String(error&&error.message||"Unknown error"));}
-        };
-        void run();return;
+        if(currentUser&&currentUser.isSupabase){
+          if(!window.waAppBridge||typeof window.waAppBridge.editBackendMessage!=="function"){toast("Message editing is not ready. Refresh the app and retry.");return;}
+          const pending=window.waAppBridge.editBackendMessage(ref.id,updated);
+          closeDialog();dismissMessageSelection(false);
+          void Promise.resolve(pending).then(()=>toast("Message edited."))
+            .catch(error=>toast("Could not edit message: "+String(error&&error.message||"Unknown error")));
+          return;
+        }
+        const message=targetChat&&(targetChat.messages||[]).find(m=>String(m.id)===String(ref.id));
+        if(!message||message.from!=="me"){toast("That message is no longer available to edit.");return;}
+        message.text=updated;message.editedAt=new Date().toISOString();
+        if(targetChat.messages[targetChat.messages.length-1]===message)targetChat.preview=updated;
+        saveState();closeDialog();dismissMessageSelection(false);renderSidebar();renderMain();toast("Message edited.");return;
       }
       if(action==="save-contact-name"){
         const target=findChat(t.dataset.chatId)||currentChat(),alias=String($("#contact-alias-name")?.value||"").trim().replace(/\s+/g," ");
@@ -2840,26 +2841,30 @@ function openSharedItemsDialog(chat,kind) {
       const ref=state&&state.lastContextMessage;
       if(!ref){toast("Select a message first.");closeDialog();return;}
       const id=ref.id,isServer=!!(currentUser&&currentUser.isSupabase);
-      const run=async()=>{
-        try{
-          if(isServer){
-            if(action==="delete-message-for-everyone"){
-              if(ref.from!=="me"||!window.waAppBridge?.deleteBackendMessage)throw new Error("Only your own sent messages can be deleted for everyone.");
-              await window.waAppBridge.deleteBackendMessage(id);
-            }else{
-              if(!window.waAppBridge?.hideBackendMessage)throw new Error("Message sync is unavailable. Reload the app and retry.");
-              await window.waAppBridge.hideBackendMessage(id);
-            }
-          }else{
-            const targetChat=state.chats.find(c=>String(c.id)===String(ref.chatId));
-            if(targetChat)targetChat.messages=targetChat.messages.filter(m=>String(m.id)!==String(id));
-            if(targetChat&&!targetChat.messages.length)targetChat.preview="";
-            saveState();renderSidebar();renderMain();
-          }
-          closeDialog();dismissMessageSelection(false);toast(action==="delete-message-for-everyone"?"Message deleted for everyone.":"Message deleted for you.");
-        }catch(error){toast("Could not delete message: "+String(error&&error.message||"Unknown error"));}
-      };
-      void run();return;
+      if(isServer){
+        let pending;
+        if(action==="delete-message-for-everyone"){
+          if(ref.from!=="me"||!window.waAppBridge?.deleteBackendMessage){toast("Only your own sent messages can be deleted for everyone.");return;}
+          pending=window.waAppBridge.deleteBackendMessage(id);
+        }else{
+          if(!window.waAppBridge?.hideBackendMessage){toast("Message sync is unavailable. Reload the app and retry.");return;}
+          pending=window.waAppBridge.hideBackendMessage(id);
+        }
+        closeDialog();dismissMessageSelection(false);
+        void Promise.resolve(pending)
+          .then(()=>toast(action==="delete-message-for-everyone"?"Message deleted for everyone.":"Message deleted for you."))
+          .catch(error=>toast("Could not delete message: "+String(error&&error.message||"Unknown error")));
+        return;
+      }
+      const targetChat=state.chats.find(c=>String(c.id)===String(ref.chatId));
+      if(targetChat){
+        targetChat.messages=targetChat.messages.filter(m=>String(m.id)!==String(id));
+        const last=targetChat.messages[targetChat.messages.length-1];
+        targetChat.preview=last?String(last.text||last.attachmentName||""):"";
+        targetChat.time=last?last.time||"":"";
+      }
+      saveState();closeDialog();dismissMessageSelection(false);renderSidebar();renderMain();
+      toast(action==="delete-message-for-everyone"?"Message deleted for everyone.":"Message deleted for you.");return;
     }
     if(action==="forward-message-to-chat"){
       const targetId=el.dataset.targetChatId,draft=forwardDraft,drafts=Array.isArray(draft)?draft:draft?[draft]:[];
