@@ -121,19 +121,29 @@ check("mobile app respects system safe areas and accessible reduced-motion prefe
   includes(files.css, "min-width:40px;min-height:40px");
   includes(files.css, "@media(prefers-reduced-motion:reduce)");
 });
-check("calls recover after prolonged disconnects and do not ring indefinitely", () => {
+check("calls recover after prolonged disconnects and tolerate realtime signaling gaps", () => {
   includes(files.calls, '},60000);');
-  includes(files.calls, "25000");
+  includes(files.calls, "const CALL_RECONNECT_GRACE_MS=45000;");
   includes(files.calls, "The call connection could not recover.");
-  includes(files.calls, 'connection.connectionState==="disconnected"&&iceDisconnectTimer===null');
+  includes(files.calls, "function startCallSignalPolling(callId)");
+  includes(files.calls, 'startCallSignalPolling(call.id);');
+  includes(files.calls, '.eq("call_id",expectedId).eq("to_user_id",current.id)');
   includes(files.calls, 'const transition=call&&!String(call.id).startsWith("pending-")');
   includes(files.backend, '.limit(500)');
 });
+check("conversation refreshes preserve the user's scroll and active chat", () => {
+  includes(files.app, "const sameConversation=!!previousConversation");
+  includes(files.app, 'const composerFocused=!!previousInput&&document.activeElement===previousInput;');
+  includes(files.app, 'nearBottom:!composerFocused&&');
+  includes(files.app, "data-chat-id=");
+  includes(files.app, 'requestAnimationFrame(()=>{const input=$("#message-input");if(input&&!window.matchMedia("(max-width:700px)").matches)input.focus({preventScroll:true});});');
+  excludes(files.app, 'requestAnimationFrame(()=>{const sc=$("#message-scroll");if(sc)sc.scrollTop=sc.scrollHeight;const input=');
+});
 check("current asset version is shared by HTML and service worker", () => {
-  includes(files.html, "whatsapp-ui-20261211c");
-  includes(files.sw, "whatsapp-ui-20261211c");
-  includes(files.manifest, "whatsapp-ui-20261211c");
-  includes(files.sw, "whatsapp-ui-shell-v89");
+  includes(files.html, "whatsapp-ui-20261211d");
+  includes(files.sw, "whatsapp-ui-20261211d");
+  includes(files.manifest, "whatsapp-ui-20261211d");
+  includes(files.sw, "whatsapp-ui-shell-v90");
 });
 check("message delete and edit update the visible conversation before the server round-trip", () => {
   includes(files.backend, 'const DELETED_MESSAGE_BODY="wa-deleted:v1"');
