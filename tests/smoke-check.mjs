@@ -987,13 +987,14 @@ check("background call alerts always show, retry transient push errors, and can 
   includes(files.push, "[whatsapp-push] Incoming-call delivery result");
   includes(files.push, "[whatsapp-push] Background call-test result");
 });
-check("animated WhatsApp startup intro retains the existing session recovery and exits only after startup", () => {
-  includes(files.html, 'class="boot-visual"');
-  includes(files.html, 'class="boot-orbit-ring ring-two"');
+check("redesigned conversation-card startup retains session recovery and exits only after startup", () => {
+  includes(files.html, 'class="boot-stage"');
+  includes(files.html, 'class="boot-thread-card boot-thread-one"');
+  includes(files.html, 'class="boot-wave"');
   includes(files.html, 'class="boot-progress"');
   includes(files.html, 'id="boot-recovery-message"');
   includes(files.html, ".boot-screen.is-leaving");
-  includes(files.html, "boot-progress 1.25s cubic-bezier(.45,0,.35,1) infinite");
+  includes(files.html, "boot-progress-travel 1.35s cubic-bezier(.45,0,.35,1) infinite");
   includes(files.backend, 'boot.classList.add("is-leaving")');
   includes(files.backend, 'window.dispatchEvent(new Event("wa-startup-finished"))');
 });
