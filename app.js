@@ -553,7 +553,7 @@
     const body="<p class='screen-description'>Choose one or more contacts. Your shared item will be sent as a private chat message.</p>"+
       (files.length?"<div class='wa-incoming-share-files'>"+fileSummary+"</div>":"")+
       "<div class='wa-incoming-share-recipient-list'>"+recipients+"</div>"+
-      "<div class='dialog-field'><label for='wa-incoming-share-caption'>"+(files.length?"Caption":"Message")+"</label><textarea id='wa-incoming-share-caption' rows='3' maxlength='2000' placeholder='"+(files.length?"Add a caption (optional)":"Write a message")+"'>"+esc(text)+"</textarea></div>";
+      "<div class='dialog-field'><label for='wa-incoming-share-caption'>"+(files.length?"Caption":"Message")+"</label><textarea id='wa-incoming-share-caption' rows='3' placeholder='"+(files.length?"Add a caption (optional)":"Write a message")+"'>"+esc(text)+"</textarea></div>";
     openDialog("Share to WhatsApp",body,"<button type='button' class='secondary-button' data-action='cancel-incoming-share'>Cancel</button><button type='button' class='primary-button' data-action='send-incoming-share' "+(!targets.length?"disabled":"")+">Send</button>",true);
   }
   window.onWhatsAppNativeShare=function(payload) {
@@ -1541,6 +1541,7 @@
   function renderBasic(title,rows,desc,kind) {
     main.innerHTML="<section class='section-screen'>"+screenHeader(title)+"<div class='screen-content'><p class='screen-description'>"+esc(desc)+"</p><div class='section-card'>"+(rows.length?rows.map(chat=>"<button class='setting-row' data-chat-id='"+esc(chat.id)+"'>"+avatarHTML(chat)+"<span class='setting-copy'><span class='setting-title'>"+esc(chat.name)+"</span><span class='setting-subtitle'>"+esc(chat.preview||chat.username||"")+"</span></span><span class='end-icon'>"+icon(kind||"chevron")+"</span></button>").join(""):"<div class='empty-state'>Nothing to show here yet.</div>")+"</div></div></section>";
   }
+  let lastMainViewSignature = "";
   function renderMain() {
     if(view==="chats") { if(selectedChatId!==null) renderConversation(currentChat()); else renderWelcome(); }
     else if(view==="requests") renderRequests();
@@ -1556,6 +1557,13 @@
     else if(view==="archived") renderBasic("Archived",state.chats.filter(c=>c.archived),"Archived chats stay out of your main chat list.","archive");
     else if(view==="locked") renderBasic("Locked chats",state.chats.filter(c=>c.locked),"Chats you lock appear here in this local preview.","lock");
     else renderWelcome();
+    const signature=view+"::"+(view==="chats"?(selectedChatId===null?"list":String(selectedChatId)):view==="settings"?settingsTab:"");
+    if(signature!==lastMainViewSignature){
+      lastMainViewSignature=signature;
+      const screen=main.firstElementChild;
+      const reduced=app.classList.contains("reduce-motion")||(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      if(screen&&!reduced)screen.classList.add("wa-screen-enter");
+    }
     updateMobileMode();
     maybeOpenPendingIncomingShare();
   }
@@ -1831,7 +1839,7 @@
   function createBroadcastDialog() {
     const contacts=(state.chats||[]).filter(c=>c.type==="person"&&!c.archived);
     const choices=contacts.map(c=>"<label class='broadcast-recipient'>"+avatarHTML(c)+"<span><strong>"+esc(c.name)+"</strong><small>@"+esc(c.username||"")+"</small></span><input type='checkbox' value='"+esc(c.id)+"'></label>").join("");
-    const body="<p class='screen-description'>Choose individual contacts and write one message to send separately to each recipient.</p><div id='broadcast-contact-list' class='broadcast-recipient-list'>"+(choices||"<div class='empty-state'>Connect with at least one person before creating a broadcast.</div>")+"</div><div class='dialog-field'><label for='broadcast-message'>Message</label><textarea id='broadcast-message' rows='3' maxlength='2000' placeholder='Write a broadcast message'></textarea></div>";
+    const body="<p class='screen-description'>Choose individual contacts and write one message to send separately to each recipient.</p><div id='broadcast-contact-list' class='broadcast-recipient-list'>"+(choices||"<div class='empty-state'>Connect with at least one person before creating a broadcast.</div>")+"</div><div class='dialog-field'><label for='broadcast-message'>Message</label><textarea id='broadcast-message' rows='3' placeholder='Write a broadcast message'></textarea></div>";
     openDialog("New broadcast list",body,"<button class='secondary-button' data-action='close-dialog'>Cancel</button><button class='primary-button' data-dialog-action='send-broadcast' "+(contacts.length?"":"disabled")+">Send broadcast</button>");
   }
   async function sendBroadcastNow() {
@@ -1839,7 +1847,6 @@
     const body=String($("#broadcast-message")?.value||"").trim();
     if(!recipients.length){toast("Select at least one recipient.");return;}
     if(!body){toast("Write a message before sending.");return;}
-    if(body.length>2000){toast("Messages are limited to 2,000 characters.");return;}
     if(currentUser&&currentUser.isSupabase&&window.waAppBridge&&window.waAppBridge.supabase){
       const client=window.waAppBridge.supabase,rows=recipients.map(id=>({sender_id:currentUser.id,recipient_id:id,body,message_type:"text"}));
       try{
@@ -1940,7 +1947,7 @@ function openSharedItemsDialog(chat,kind) {
         toast("Only your own text messages can be edited.");return;
       }
       dismissMessageSelection(true);
-      openDialog("Edit message","<div class='dialog-field'><label for='edit-message-text'>Message</label><textarea id='edit-message-text' rows='4' maxlength='2000' required>"+esc(ref.text||"")+"</textarea><small class='field-hint'>You can edit a message you sent, up to 2,000 characters.</small></div>","<button class='secondary-button' data-action='close-dialog'>Cancel</button><button class='primary-button' data-dialog-action='save-edited-message'>Save changes</button>");
+      openDialog("Edit message","<div class='dialog-field'><label for='edit-message-text'>Message</label><textarea id='edit-message-text' rows='4' required>"+esc(ref.text||"")+"</textarea><small class='field-hint'>You can edit a message you sent.</small></div>","<button class='secondary-button' data-action='close-dialog'>Cancel</button><button class='primary-button' data-dialog-action='save-edited-message'>Save changes</button>");
       requestAnimationFrame(()=>{const field=$("#edit-message-text");if(field){field.focus();field.setSelectionRange(field.value.length,field.value.length);}});
       return;
     }
@@ -2406,7 +2413,6 @@ function openSharedItemsDialog(chat,kind) {
         const updated=String($("#edit-message-text")?.value||"").trim();
         if(!ref||ref.from!=="me"){toast("Only your own message can be edited.");return;}
         if(!updated){toast("A message cannot be empty.");return;}
-        if(updated.length>2000){toast("Messages are limited to 2,000 characters.");return;}
         const targetChat=(state.chats||[]).find(c=>String(c.id)===String(ref.chatId));
         if(currentUser&&currentUser.isSupabase){
           if(!window.waAppBridge||typeof window.waAppBridge.editBackendMessage!=="function"){toast("Message editing is not ready. Refresh the app and retry.");return;}
