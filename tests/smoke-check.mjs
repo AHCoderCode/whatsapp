@@ -642,7 +642,8 @@ check("sent text messages can be edited and the UI displays an edited marker", (
   includes(files.app, "data-dialog-action='save-edited-message'");
   includes(files.app, 'action==="edit-message"');
   includes(files.backend, "editBackendMessage=editMessage");
-  includes(files.backend, "edited_at:new Date().toISOString()");
+  includes(files.backend, "const editedAt=new Date().toISOString()");
+  includes(files.backend, ".update({body,edited_at:editedAt})");
   includes(files.app, "message-edited-label");
 });
 check("pinning a message supports jumping to it and unpinning it", () => {
@@ -971,7 +972,7 @@ check("animated WhatsApp startup intro retains the existing session recovery and
   includes(files.html, 'class="boot-progress"');
   includes(files.html, 'id="boot-recovery-message"');
   includes(files.html, ".boot-screen.is-leaving");
-  includes(files.html, "boot-progress 1.55s ease-in-out infinite");
+  includes(files.html, "boot-progress 1.25s cubic-bezier(.45,0,.35,1) infinite");
   includes(files.backend, 'boot.classList.add("is-leaving")');
   includes(files.backend, 'window.dispatchEvent(new Event("wa-startup-finished"))');
 });
