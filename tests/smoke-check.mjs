@@ -111,6 +111,8 @@ check("attachment sends reconcile uncertain message inserts before deleting stor
   includes(files.backend, "async function insertStoredAttachmentMessage(row)");
   includes(files.backend, "WA_ATTACHMENT_STATE_UNKNOWN");
   includes(files.backend, '.eq("attachment_path",row.attachment_path).maybeSingle()');
+  includes(files.backend, "attempt<3");
+  includes(files.backend, "ascending:false}).limit(800)");
   includes(files.backend, 'if(error.code!==WA_ATTACHMENT_STATE_UNKNOWN)');
 });
 check("mobile app respects system safe areas and accessible reduced-motion preferences", () => {
@@ -122,6 +124,7 @@ check("calls recover after prolonged disconnects and do not ring indefinitely", 
   includes(files.calls, '},60000);');
   includes(files.calls, "25000");
   includes(files.calls, "The call connection could not recover.");
+  includes(files.calls, 'connection.connectionState==="disconnected"&&iceDisconnectTimer===null');
   includes(files.calls, 'const transition=call&&!String(call.id).startsWith("pending-")');
   includes(files.backend, '.limit(500)');
 });
