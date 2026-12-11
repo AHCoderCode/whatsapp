@@ -628,7 +628,8 @@
     if(!message||!chat||view!=="chats"||String(selectedChatId)!==String(chat.id))return false;
     const sc=$("#message-scroll",main);
     if(!sc)return false;
-    const nearBottom=sc.scrollHeight-sc.scrollTop-sc.clientHeight<90;
+    const composerFocused=!!document.activeElement&&document.activeElement.id==="message-input";
+    const nearBottom=!composerFocused&&sc.scrollHeight-sc.scrollTop-sc.clientHeight<90;
     const previous=(chat.messages||[]).length>1?chat.messages[chat.messages.length-2]:null;
     if(message.date&&(!previous||previous.date!==message.date)){
       const date=document.createElement("div");
@@ -648,17 +649,20 @@
   }
   function renderConversation(chat) {
     if (!chat) { renderWelcome(); return; }
-    const previousInput=$("#message-input",main);
+    const previousConversation=main.querySelector(".conversation");
+    const sameConversation=!!previousConversation&&String(previousConversation.dataset.chatId)===String(chat.id);
+    const previousInput=sameConversation?$("#message-input",main):null;
     const draftSnapshot=previousInput?{
       value:previousInput.value,
       focused:document.activeElement===previousInput,
       start:typeof previousInput.selectionStart==="number"?previousInput.selectionStart:null,
       end:typeof previousInput.selectionEnd==="number"?previousInput.selectionEnd:null
     }:null;
-    const previousScroll=$("#message-scroll",main);
+    const previousScroll=sameConversation?$("#message-scroll",main):null;
+    const composerFocused=!!previousInput&&document.activeElement===previousInput;
     const scrollSnapshot=previousScroll?{
       top:previousScroll.scrollTop,
-      nearBottom:previousScroll.scrollHeight-previousScroll.scrollTop-previousScroll.clientHeight<90
+      nearBottom:!composerFocused&&previousScroll.scrollHeight-previousScroll.scrollTop-previousScroll.clientHeight<90
     }:null;
     const subtitle=conversationSubtitleMarkup(chat);
     const pinned = chat.pinnedMessage ? "<div class='pinned-banner'>" + icon("pin") + "<div class='pinned-copy'><strong>Pinned message</strong><span>" + esc(chat.pinnedMessage.text) + "</span></div><button class='icon-button' data-action='pinned-menu' aria-label='Pinned messages'>" + icon("more") + "</button></div>" : "";
@@ -672,7 +676,7 @@
       messages += messageHTML(m,chat);
     });
     const callActions = "<button type='button' class='icon-button conversation-call-button' data-action='voice-call' title='Voice call' aria-label='Voice call'>" + icon("phone") + "</button><button type='button' class='icon-button conversation-call-button' data-action='video-call' title='Video call' aria-label='Video call'>" + icon("video") + "</button>";
-    main.innerHTML = "<section class='conversation'>" +
+    main.innerHTML = "<section class='conversation' data-chat-id='" + esc(chat.id) + "'>" +
       "<header class='message-selection-toolbar' id='message-selection-toolbar' hidden><button class='icon-button' type='button' data-message-toolbar-action='cancel' aria-label='Cancel selection'>" + icon("x") + "</button><span class='message-selection-count' id='message-selection-count'>1</span><div class='message-selection-actions'><button class='icon-button' type='button' data-message-toolbar-action='react' title='React' aria-label='React to message'>" + icon("smile") + "</button><button class='icon-button' type='button' data-message-toolbar-action='reply' title='Reply' aria-label='Reply'>" + icon("reply") + "</button><button class='icon-button' type='button' data-message-toolbar-action='forward' title='Forward' aria-label='Forward'>" + icon("forward") + "</button><button class='icon-button' type='button' data-message-toolbar-action='star' title='Star' aria-label='Star'>" + icon("star") + "</button><button class='icon-button' type='button' data-message-toolbar-action='copy' title='Copy' aria-label='Copy'>" + icon("copy") + "</button><button class='icon-button' type='button' data-message-toolbar-action='delete' title='Delete' aria-label='Delete'>" + icon("trash") + "</button><button class='icon-button' type='button' data-message-toolbar-action='more' title='More options' aria-label='More message options'>" + icon("more") + "</button></div></header><div class='message-reaction-picker' id='message-reaction-picker' hidden><span class='message-reaction-picker-label'>React</span><button type='button' data-message-reaction-emoji='👍' aria-label='Like'>👍</button><button type='button' data-message-reaction-emoji='❤️' aria-label='Love'>❤️</button><button type='button' data-message-reaction-emoji='😂' aria-label='Laugh'>😂</button><button type='button' data-message-reaction-emoji='😮' aria-label='Wow'>😮</button><button type='button' data-message-reaction-emoji='🙏' aria-label='Thanks'>🙏</button></div>" +
       "<header class='conversation-header'><button class='back-button' data-action='back-to-list' aria-label='Back to chats'>" + icon("back") + "</button><button class='conversation-person' data-action='chat-info' aria-label='Open contact information'>" +
       avatarHTML(chat) + "<span class='person-copy'><span class='person-name'>" + esc(chat.name) + "</span><span class='person-subtitle'>" + esc(subtitle) + "</span></span></button><div class='conversation-actions'>" + callActions +
@@ -1610,7 +1614,7 @@
     if(window.waAppBridge&&typeof window.waAppBridge.setBackendChatActivity==="function")window.waAppBridge.setBackendChatActivity("typing",false,selectedChatId);
     selectedChatId=chat.id;view="chats";archivedMode=false;chat.unread=0;
     closePopup();closeDialog();renderSidebar();renderMain();updateNav();updateMobile();
-    requestAnimationFrame(()=>{const sc=$("#message-scroll");if(sc)sc.scrollTop=sc.scrollHeight;const input=$("#message-input");if(input&&!window.matchMedia("(max-width:700px)").matches)input.focus({preventScroll:true});});
+    requestAnimationFrame(()=>{const input=$("#message-input");if(input&&!window.matchMedia("(max-width:700px)").matches)input.focus({preventScroll:true});});
     saveState();
   }
   function returnToChatList() {
