@@ -86,10 +86,10 @@ check("media, privacy, subgroup and synced-list handlers are present", () => {
   includes(files.app, "WhatsAppFeatureGaps.onBackendData");
 });
 check("feature-gap module is in the app shell cache", () => {
-  includes(files.html, "/feature-gaps.js?v=whatsapp-secure-release-20261123a");
-  includes(files.sw, "/feature-gaps.js?v=whatsapp-secure-release-20261123a");
-  includes(files.html, "/group-calls.js?v=whatsapp-secure-release-20261123a");
-  includes(files.sw, "/group-calls.js?v=whatsapp-secure-release-20261123a");
+  includes(files.html, "/feature-gaps.js?v=whatsapp-ui-20261211b");
+  includes(files.sw, "/feature-gaps.js?v=whatsapp-ui-20261211b");
+  includes(files.html, "/group-calls.js?v=whatsapp-ui-20261211b");
+  includes(files.sw, "/group-calls.js?v=whatsapp-ui-20261211b");
 });
 check("inline HTML scripts parse", () => {
   const scripts = [...files.html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
@@ -99,16 +99,69 @@ check("inline HTML scripts parse", () => {
 });
 check("manifest is valid JSON", () => JSON.parse(files.manifest));
 check("CSS braces balance", () => assert.equal((files.css.match(/{/g)||[]).length, (files.css.match(/}/g)||[]).length));
-check("returning to Chats clears archived, locked and stale search filters", () => {
-  includes(files.app, 'else if (next==="chats") { filter="all"; searchQuery=""; const search=$("#chat-search"); if(search) search.value=""; }');
-  includes(files.app, 'if(action==="back-to-list"){setView("chats");return;}');
+check("archived conversations return to their source list and support native Back", () => {
+  includes(files.app, 'let chatListReturnView = "chats";');
+  includes(files.app, "waConversation: true");
+  includes(files.app, 'window.addEventListener("popstate"');
+  includes(files.app, "function returnToChatList()");
+  includes(files.app, 'if(action==="back-to-list"){returnToChatList();return;}');
   includes(files.app, 'if(t.dataset.view){setView(t.dataset.view);return;}');
 });
+check("attachment sends reconcile uncertain message inserts before deleting storage objects", () => {
+  includes(files.backend, "async function insertStoredAttachmentMessage(row)");
+  includes(files.backend, "WA_ATTACHMENT_STATE_UNKNOWN");
+  includes(files.backend, '.eq("attachment_path",row.attachment_path).maybeSingle()');
+  includes(files.backend, "attempt<3");
+  includes(files.backend, "ascending:false}).limit(800)");
+  includes(files.backend, 'if(error.code!==WA_ATTACHMENT_STATE_UNKNOWN)');
+});
+check("mobile app respects system safe areas and accessible reduced-motion preferences", () => {
+  includes(files.css, ".app-screen{padding-top:env(safe-area-inset-top,0px)}");
+  includes(files.css, "min-width:40px;min-height:40px");
+  includes(files.css, "@media(prefers-reduced-motion:reduce)");
+});
+check("calls recover after prolonged disconnects and do not ring indefinitely", () => {
+  includes(files.calls, '},60000);');
+  includes(files.calls, "25000");
+  includes(files.calls, "The call connection could not recover.");
+  includes(files.calls, 'connection.connectionState==="disconnected"&&iceDisconnectTimer===null');
+  includes(files.calls, 'const transition=call&&!String(call.id).startsWith("pending-")');
+  includes(files.backend, '.limit(500)');
+});
 check("current asset version is shared by HTML and service worker", () => {
-  includes(files.html, "whatsapp-secure-release-20261123a");
-  includes(files.sw, "whatsapp-secure-release-20261123a");
-  includes(files.manifest, "whatsapp-secure-release-20261123a");
-  includes(files.sw, "whatsapp-final-shell-v86");
+  includes(files.html, "whatsapp-ui-20261211b");
+  includes(files.sw, "whatsapp-ui-20261211b");
+  includes(files.manifest, "whatsapp-ui-20261211b");
+  includes(files.sw, "whatsapp-ui-shell-v88");
+});
+check("message delete and edit update the visible conversation before the server round-trip", () => {
+  includes(files.backend, 'const DELETED_MESSAGE_BODY="wa-deleted:v1"');
+  includes(files.backend, "function removeLocalMessages(messageIds)");
+  includes(files.backend, "function restoreMessageSnapshots(snapshots)");
+  includes(files.backend, "async function hideMessagesForMe(messageIds)");
+  includes(files.backend, "body:DELETED_MESSAGE_BODY");
+  includes(files.backend, "message.text=body;");
+  includes(files.backend, "bridge.renderMain()");
+  includes(files.app, "This message was deleted");
+  includes(files.app, "const pending=window.waAppBridge.editBackendMessage(ref.id,updated)");
+  includes(files.app, "hideBackendMessages(ids)");
+  includes(files.app, "if(!message||message.deleted)return;");
+});
+check("launch opens directly through the animated startup screen and includes five mobile tabs", () => {
+  includes(files.html, '<body class="wa-booting">');
+  excludes(files.html, '<body class="wa-booting wa-entry-gated">');
+  includes(files.html, "window.__waBootStartedAt=performance.now()");
+  includes(files.html, "boot-orbit-ring ring-three");
+  includes(files.html, "boot-logo-shine");
+  includes(files.backend, "Math.max(0,900-elapsed)");
+  includes(files.html, 'data-action="settings"');
+  includes(files.css, "grid-template-columns:repeat(5,minmax(0,1fr))");
+});
+check("pointer focus has no blue outline while keyboard focus remains accessible", () => {
+  includes(files.css, ":where(button,a,input,textarea,select):focus:not(:focus-visible)");
+  includes(files.css, ":where(button,a):focus-visible{outline:2px solid #00a884");
+  excludes(files.css, "#75b9ff");
+  excludes(files.css, "#69a9ff");
 });
 check("mobile settings use a full-width account detail pane", () => {
   includes(files.css, ".settings-layout{display:flex!important;flex-direction:column!important");
@@ -179,7 +232,7 @@ check("web/PWA clients receive an actionable update banner while Android checks 
 });
 
 check("every Android Update tap refreshes and installs only the newest published APK", () => {
-  includes(files.updater, 'const APP_BUILD = "whatsapp-secure-release-20261123a"');
+  includes(files.updater, 'const APP_BUILD = "whatsapp-ui-20261211b"');
   includes(files.updater, "installAfterFreshCheck = true");
   includes(files.updater, "repeatFreshCheckAfterCurrent = true");
   includes(files.updater, "check(true)");
@@ -191,10 +244,10 @@ check("every Android Update tap refreshes and installs only the newest published
   includes(files.nativeActivity, "No older release was installed.");
 });
 check("PWA app shell and service worker share the current update build", () => {
-  includes(files.html, "whatsapp-secure-release-20261123a");
-  includes(files.sw, "whatsapp-secure-release-20261123a");
-  includes(files.manifest, "whatsapp-secure-release-20261123a");
-  includes(files.sw, "whatsapp-final-shell-v86");
+  includes(files.html, "whatsapp-ui-20261211b");
+  includes(files.sw, "whatsapp-ui-20261211b");
+  includes(files.manifest, "whatsapp-ui-20261211b");
+  includes(files.sw, "whatsapp-ui-shell-v88");
 });
 check("Android update remains available from Settings after dismissing the banner", () => {
   includes(files.app, '["updates","download","App updates"]');
@@ -334,7 +387,7 @@ check("missed and connected call events are synced as WhatsApp-style chat cards"
   includes(files.app, "Missed incoming ");
 });
 check("declining an incoming call creates an explicit declined event for the caller", () => {
-  includes(files.calls, "async function persistCallEvent(call,client,current,outcomeOverride)");
+  includes(files.calls, "async function persistCallEvent(call,client,current,outcomeOverride,connectedAtOverride)");
   includes(files.calls, 'nextStatus==="rejected"?"declined":undefined');
   includes(files.push, 'outcome: call.status === "rejected" ? "declined"');
   includes(files.push, 'prior.outcome === "missed" && event.outcome !== "missed"');
@@ -589,7 +642,8 @@ check("sent text messages can be edited and the UI displays an edited marker", (
   includes(files.app, "data-dialog-action='save-edited-message'");
   includes(files.app, 'action==="edit-message"');
   includes(files.backend, "editBackendMessage=editMessage");
-  includes(files.backend, "edited_at:new Date().toISOString()");
+  includes(files.backend, "editedAt=new Date().toISOString()");
+  includes(files.backend, ".update({body,edited_at:editedAt})");
   includes(files.app, "message-edited-label");
 });
 check("pinning a message supports jumping to it and unpinning it", () => {
@@ -918,7 +972,7 @@ check("animated WhatsApp startup intro retains the existing session recovery and
   includes(files.html, 'class="boot-progress"');
   includes(files.html, 'id="boot-recovery-message"');
   includes(files.html, ".boot-screen.is-leaving");
-  includes(files.html, "boot-progress 1.55s ease-in-out infinite");
+  includes(files.html, "boot-progress 1.25s cubic-bezier(.45,0,.35,1) infinite");
   includes(files.backend, 'boot.classList.add("is-leaving")');
   includes(files.backend, 'window.dispatchEvent(new Event("wa-startup-finished"))');
 });
@@ -1144,7 +1198,10 @@ check("accept, decline and hang-up use verified call-state transitions", () => {
   includes(files.calls, "await withCallTimeout(callConnectedPromise,2500");
   includes(files.calls, 'await transitionCallStatus(call,"accepted",client,current)');
   includes(files.calls, 'await transitionCallStatus(call,"rejected")');
-  includes(files.calls, 'await transitionCallStatus(call,"ended")');
+  includes(files.calls, 'const transition=call&&!String(call.id).startsWith("pending-")');
+  includes(files.calls, 'transitionCallStatus(call,"ended")');
+  includes(files.calls, 'cleanupLocal();');
+  includes(files.calls, 'try{await transition;}');
   includes(files.push, "async function transitionCall(userId: string, body: any, authorization: string)");
   includes(files.push, 'body.action === "transition-call"');
   includes(files.push, 'call.callee_id !== userId');
@@ -1288,7 +1345,7 @@ check("call overlay has a full-screen native-app presentation", () => {
 check("welcome screen is responsive across phones, tablets and desktop safe areas", () => {
   includes(files.html, "entry.css?v=whatsapp-entry-20261116c");
   includes(files.sw, "/entry.css?v=whatsapp-entry-20261116c");
-  includes(files.sw, "whatsapp-final-shell-v86");
+  includes(files.sw, "whatsapp-ui-shell-v88");
   includes(files.entryCss, "env(safe-area-inset-top)");
   includes(files.entryCss, "env(safe-area-inset-bottom)");
   includes(files.entryCss, "@media (max-width: 880px)");

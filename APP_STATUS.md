@@ -1,6 +1,6 @@
 # WhatsApp app status and audit record
 
-**Audit date:** 2026-10-30  
+**Audit date:** 2026-12-11  
 **Repository:** `AHCoderCode/whatsapp`  
 **Production site:** https://whatsapp-for.vercel.app
 
@@ -132,3 +132,21 @@ The security-readiness branch adds a separate Play Store Android product flavor 
 
 The new Play AAB is an artifact only; it is not submitted to or published on Google Play automatically. Play Console declarations, privacy policy, Data safety, app-access review, content rating, and manual test evidence still need the app owner's completion. Automated source tests and CI build success do not establish physical-device reliability or Play approval.
 
+
+
+## December 11, 2026 stability pass
+
+The maintenance branch `fix/mobile-navigation-attachments-calls-20261211` adds a preserved source-list return target for archived and locked conversations, browser-history handling for Android Back, and safe-area spacing for the mobile app shell. Attachment sends now reconcile an uncertain message-insert response against the uploaded object's path before deleting the file, preventing a committed message from being left with a deleted attachment. Calling now has an unanswered-call deadline, a bounded ICE-disconnect recovery window, immediate local teardown on hang-up, and call-history loading extended from 100 to 500 records.
+
+The mobile UI receives consistent 40 px header tap targets, restrained interaction transitions, and reduced-motion handling. The PWA asset version and service-worker cache are advanced together to prevent stale clients from mixing old and new scripts.
+
+These are source-level reliability improvements, not a Play Store sign-off. The branch still requires the two-account/two-device matrix above, especially attachments in both directions, incoming/outgoing audio and video calls on separate networks, interrupted network recovery, and narrow-screen / landscape Android navigation. This app remains an independent messaging product and does not become the official WhatsApp client or gain end-to-end encryption through this patch.
+
+
+## December 11, 2026 UI and interaction pass
+
+The follow-up UI branch switches the first visit directly into the animated startup sequence, holds it briefly while session restoration completes, and opens the signed-in Chats experience after hydration. The mobile navigation now includes Chats, Updates, Communities, Calls, and Settings. The app shell receives a more consistent WhatsApp-inspired visual treatment, smoother menu/dialog/toast and touch feedback transitions, and no pointer-only blue focus outlines while preserving keyboard focus visibility.
+
+Message edits and deletes now update the local conversation immediately and reconcile in the background. Text deletion persists a tombstone in the existing text-message update policy so both participants see the deletion marker; file/voice messages use the existing sender-delete policy. Delete/edit failures roll back the local change and show an error. Clear-chat now hides messages in one idempotent backend request instead of waiting through one request per message.
+
+CI source assertions cover the optimistic mutation paths, rollback helpers, startup/entry behavior, and focus styling. This is still a source-level check, not a device certification or an exact copy of the official WhatsApp client. Two-account attachment tests and real audio/video call tests remain part of Play Store release verification.

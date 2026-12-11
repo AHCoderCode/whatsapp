@@ -302,9 +302,11 @@
   }
 
   const CALL_MESSAGE_PREFIX="wa-call-event:v1:";
+  const DELETED_MESSAGE_BODY="wa-deleted:v1";
   function localMessage(row, me, chat) {
     const stamp=new Date(row.created_at);
-    const rawBody=row.message_type==="voice"?"🎤 Voice message":(row.body||(row.attachment_name?"📎 "+row.attachment_name:""));
+    const deleted=row.body===DELETED_MESSAGE_BODY;
+    const rawBody=deleted?"This message was deleted":row.message_type==="voice"?"🎤 Voice message":(row.body||(row.attachment_name?"📎 "+row.attachment_name:""));
     let callEvent=null;
     if(row.message_type==="text"&&typeof row.body==="string"&&row.body.startsWith(CALL_MESSAGE_PREFIX)){
       try{
@@ -319,8 +321,8 @@
     const direction=callEvent?(callEvent.callerId===String(me.id)?"Outgoing ":"Incoming "):"";
     const declinedByMe=!!(callEvent&&callEvent.outcome==="declined"&&callEvent.calleeId===String(me.id));
     const callKind=callEvent?(callEvent.mediaType==="video"?"video":"voice"):"";
-    const body=callEvent?(callEvent.outcome==="declined"?(declinedByMe?"You declined the "+callKind+" call":"Your "+callKind+" call was declined"):(callEvent.outcome==="missed"?"Missed ":direction)+callKind+" call"):rawBody;
-    return {id:row.id,from:row.sender_id===me.id?"me":"them",text:body,callEvent,
+    const body=deleted?rawBody:callEvent?(callEvent.outcome==="declined"?(declinedByMe?"You declined the "+callKind+" call":"Your "+callKind+" call was declined"):(callEvent.outcome==="missed"?"Missed ":direction)+callKind+" call"):rawBody;
+    return {id:row.id,from:row.sender_id===me.id?"me":"them",text:body,deleted,callEvent,
       time:stamp.toLocaleTimeString([],{hour:"numeric",minute:"2-digit",hour12:true}),
       date:stamp.toDateString()===new Date().toDateString()?"TODAY":stamp.toDateString()===new Date(Date.now()-86400000).toDateString()?"YESTERDAY":stamp.toLocaleDateString([],{month:"short",day:"numeric",...(stamp.getFullYear()!==new Date().getFullYear()?{year:"numeric"}:{})}),
       createdAt:row.created_at,editedAt:row.edited_at||"",status:"sent",reactions:[],sender:row.sender_id===me.id?"You":(chat&&chat.name)||"Member",
@@ -681,8 +683,8 @@
         db.from("aeroshell_profiles").select("id,username,display_name,about,custom_number,avatar_data,created_at").eq("id",me.id).maybeSingle(),
         db.from("aeroshell_friend_requests").select("id,requester_id,recipient_id,status,created_at,responded_at").or("requester_id.eq."+me.id+",recipient_id.eq."+me.id).order("created_at",{ascending:false}).limit(300),
         db.from("aeroshell_group_members").select("group_id,role").eq("user_id",me.id),
-        db.from("aeroshell_messages").select("id,sender_id,recipient_id,group_id,body,message_type,created_at,edited_at,attachment_name,attachment_path,attachment_mime,attachment_size,voice_duration_ms,reply_to_message_id,forwarded_from_message_id").or("sender_id.eq."+me.id+",recipient_id.eq."+me.id).order("created_at",{ascending:true}).limit(800),
-        db.from("aeroshell_calls").select("id,caller_id,callee_id,status,created_at,media_type").or("caller_id.eq."+me.id+",callee_id.eq."+me.id).order("created_at",{ascending:false}).limit(100),
+        db.from("aeroshell_messages").select("id,sender_id,recipient_id,group_id,body,message_type,created_at,edited_at,attachment_name,attachment_path,attachment_mime,attachment_size,voice_duration_ms,reply_to_message_id,forwarded_from_message_id").or("sender_id.eq."+me.id+",recipient_id.eq."+me.id).order("created_at",{ascending:false}).limit(800),
+        db.from("aeroshell_calls").select("id,caller_id,callee_id,status,created_at,media_type").or("caller_id.eq."+me.id+",callee_id.eq."+me.id).order("created_at",{ascending:false}).limit(500),
         db.from("whatsapp_statuses").select("id,user_id,text,created_at,expires_at").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(200),
         db.from("whatsapp_channels").select("id,name,description,created_by,created_at").order("created_at",{ascending:false}).limit(100),
         db.from("whatsapp_channel_posts").select("id,channel_id,author_id,body,created_at").order("created_at",{ascending:false}).limit(500),
@@ -728,7 +730,7 @@
         const [g,m,gm]=await Promise.all([
           db.from("aeroshell_groups").select("id,name,avatar_data,created_by,updated_at,description").in("id",groupIds).order("updated_at",{ascending:false}),
           db.from("aeroshell_group_members").select("group_id,user_id,role").in("group_id",groupIds),
-          db.from("aeroshell_messages").select("id,sender_id,recipient_id,group_id,body,message_type,created_at,edited_at,attachment_name,attachment_path,attachment_mime,attachment_size,voice_duration_ms,reply_to_message_id,forwarded_from_message_id").in("group_id",groupIds).order("created_at",{ascending:true}).limit(800)
+          db.from("aeroshell_messages").select("id,sender_id,recipient_id,group_id,body,message_type,created_at,edited_at,attachment_name,attachment_path,attachment_mime,attachment_size,voice_duration_ms,reply_to_message_id,forwarded_from_message_id").in("group_id",groupIds).order("created_at",{ascending:false}).limit(800)
         ]);
         const groupFeeds=[g,m,gm];
         if(groupFeeds.some(result=>result&&result.error&&isNetworkFailure(result.error))){
@@ -1097,21 +1099,118 @@
     return true;
   }
 
-  async function hideMessageForMe(messageId){
+  function findLocalMessage(messageId){
+    const state=appState();
+    for(const chat of state&&Array.isArray(state.chats)?state.chats:[]){
+      const index=(chat.messages||[]).findIndex(message=>String(message.id)===String(messageId));
+      if(index>=0)return{chat,index,message:chat.messages[index]};
+    }
+    return null;
+  }
+  function refreshChatPreview(chat){
+    const rows=Array.isArray(chat.messages)?chat.messages:[];
+    const last=rows[rows.length-1]||null;
+    chat.preview=last?(last.poll?"📊 Poll: "+last.poll.question:last.event?"📅 Event: "+last.event.title:String(last.text||last.attachmentName||"")):"";
+    chat.time=last?String(last.time||""):"";
+    chat.lastOutgoing=!!(last&&last.from==="me");
+    chat.lastMessageType=last?(last.messageType||"text"):"text";
+  }
+  function renderMessageMutation(chats){
+    Array.from(new Set((chats||[]).filter(Boolean))).forEach(refreshChatPreview);
+    bridge.saveState();
+    bridge.renderSidebar();
+    bridge.renderMain();
+    void persistCurrentOfflineSnapshot();
+  }
+  function removeLocalMessages(messageIds){
+    const wanted=new Set((messageIds||[]).map(String));
+    const snapshots=[];
+    const state=appState();
+    for(const chat of state&&Array.isArray(state.chats)?state.chats:[]){
+      const rows=chat.messages||[];
+      rows.forEach((message,index)=>{if(wanted.has(String(message.id)))snapshots.push({chat,message,index,removed:true});});
+    }
+    snapshots.slice().sort((a,b)=>a.chat===b.chat?b.index-a.index:0).forEach(snapshot=>{
+      snapshot.chat.messages.splice(snapshot.index,1);
+    });
+    renderMessageMutation(snapshots.map(item=>item.chat));
+    return snapshots;
+  }
+  function restoreMessageSnapshots(snapshots){
+    const entries=(snapshots||[]).slice().sort((a,b)=>{
+      const same=a.chat===b.chat;
+      return same?a.index-b.index:0;
+    });
+    for(const snapshot of entries){
+      if(snapshot.removed)snapshot.chat.messages.splice(Math.min(snapshot.index,snapshot.chat.messages.length),0,snapshot.message);
+      else Object.assign(snapshot.message,snapshot.original);
+    }
+    renderMessageMutation(entries.map(item=>item.chat));
+  }
+  async function hideMessagesForMe(messageIds){
     const me=getUser();
     if(!me||!me.isSupabase)throw new Error("Sign in to remove a synced message.");
-    if(!/^[0-9a-f-]{36}$/i.test(String(messageId||"")))throw new Error("This message is only in the local preview.");
-    const {error}=await db.from("aeroshell_message_hides").insert({message_id:messageId,user_id:me.id});
-    if(error&&error.code!=="23505")throw error;
-    await loadData(true);
+    const ids=Array.from(new Set((Array.isArray(messageIds)?messageIds:[messageIds]).map(String).filter(id=>/^[0-9a-f-]{36}$/i.test(id))));
+    if(!ids.length)return 0;
+    const snapshots=removeLocalMessages(ids);
+    try{
+      const rows=ids.map(messageId=>({message_id:messageId,user_id:me.id}));
+      const {error}=await db.from("aeroshell_message_hides").upsert(rows,{onConflict:"message_id,user_id",ignoreDuplicates:true});
+      if(error&&error.code!=="23505")throw error;
+      return ids.length;
+    }catch(error){
+      restoreMessageSnapshots(snapshots);
+      throw error;
+    }
+  }
+  async function hideMessageForMe(messageId){
+    const count=await hideMessagesForMe([messageId]);
+    if(!count)throw new Error("This message is not available to remove.");
+    return true;
   }
   async function deleteMessageForEveryone(messageId){
     const me=getUser();
     if(!me||!me.isSupabase)throw new Error("Sign in to delete a synced message.");
-    const {data,error}=await db.from("aeroshell_messages").delete().eq("id",messageId).eq("sender_id",me.id).select("id").maybeSingle();
-    if(error)throw error;
-    if(!data)throw new Error("Only the person who sent a message can delete it for everyone.");
-    await loadData(true);
+    if(!/^[0-9a-f-]{36}$/i.test(String(messageId||"")))throw new Error("This message is not synced to the account backend.");
+    const entry=findLocalMessage(messageId);
+    if(!entry||entry.message.from!=="me")throw new Error("Only the person who sent a message can delete it for everyone.");
+    const message=entry.message,chat=entry.chat;
+    const isText=(message.messageType||"text")==="text";
+    const snapshot={chat,message,index:entry.index,removed:!isText,original:Object.assign({},message)};
+    if(isText){
+      message.text="This message was deleted";
+      message.deleted=true;
+      message.editedAt="";
+      message.attachmentPath="";
+      message.attachmentName="";
+      message.attachmentMime="";
+      message.attachmentSize=0;
+      message.poll=null;
+      message.event=null;
+    }else chat.messages.splice(entry.index,1);
+    renderMessageMutation([chat]);
+    try{
+      if(isText){
+        const {data,error}=await db.from("aeroshell_messages")
+          .update({body:DELETED_MESSAGE_BODY,edited_at:null})
+          .eq("id",messageId).eq("sender_id",me.id).eq("message_type","text")
+          .select("id").maybeSingle();
+        if(error)throw error;
+        if(!data)throw new Error("Only your own text messages can be deleted for everyone.");
+      }else{
+        const {data,error}=await db.from("aeroshell_messages").delete()
+          .eq("id",messageId).eq("sender_id",me.id).select("id").maybeSingle();
+        if(error)throw error;
+        if(!data)throw new Error("Only your own messages can be deleted for everyone.");
+        if(message.attachmentPath){
+          void db.storage.from(ATTACHMENT_BUCKET).remove([message.attachmentPath]).catch(()=>{});
+        }
+      }
+      return true;
+    }catch(error){
+      restoreMessageSnapshots([snapshot]);
+      throw error;
+    }
   }
   async function editMessage(messageId,value){
     const me=getUser(),body=String(value||"").trim();
@@ -1119,12 +1218,23 @@
     if(!body)throw new Error("A message cannot be empty.");
     if(body.length>2000)throw new Error("Messages are limited to 2,000 characters.");
     if(!/^[0-9a-f-]{36}$/i.test(String(messageId||"")))throw new Error("This message is not synced to the account backend.");
-    const {data,error}=await db.from("aeroshell_messages").update({body,edited_at:new Date().toISOString()})
-      .eq("id",messageId).eq("sender_id",me.id).eq("message_type","text").select("id").maybeSingle();
-    if(error)throw error;
-    if(!data)throw new Error("Only your own text messages can be edited.");
-    await loadData(true);
-    return true;
+    const entry=findLocalMessage(messageId);
+    if(!entry||entry.message.from!=="me"||(entry.message.messageType||"text")!=="text")throw new Error("Only your own text messages can be edited.");
+    const message=entry.message,chat=entry.chat,editedAt=new Date().toISOString();
+    const snapshot={chat,message,index:entry.index,removed:false,original:Object.assign({},message)};
+    message.text=body;
+    message.editedAt=editedAt;
+    renderMessageMutation([chat]);
+    try{
+      const {data,error}=await db.from("aeroshell_messages").update({body,edited_at:editedAt})
+        .eq("id",messageId).eq("sender_id",me.id).eq("message_type","text").select("id").maybeSingle();
+      if(error)throw error;
+      if(!data)throw new Error("Only your own text messages can be edited.");
+      return true;
+    }catch(error){
+      restoreMessageSnapshots([snapshot]);
+      throw error;
+    }
   }
   async function forwardMessage(targetChatId,sourceMessageId,sourceText){
     const me=getUser(),s=appState(),body=String(sourceText||"").trim();
@@ -1301,6 +1411,30 @@
     if (chat.type === "group") return "groups/"+chat.id+"/"+me.id+"/"+nonce+"-"+fileName;
     return "direct/"+me.id+"/"+chat.id+"/"+nonce+"-"+fileName;
   }
+  const ATTACHMENT_MESSAGE_COLUMNS="id,sender_id,recipient_id,group_id,body,message_type,created_at,edited_at,attachment_name,attachment_path,attachment_mime,attachment_size,voice_duration_ms,reply_to_message_id,forwarded_from_message_id";
+  const WA_ATTACHMENT_STATE_UNKNOWN="WA_ATTACHMENT_STATE_UNKNOWN";
+  async function insertStoredAttachmentMessage(row) {
+    const inserted=await db.from("aeroshell_messages").insert(row).select(ATTACHMENT_MESSAGE_COLUMNS).single();
+    if(!inserted.error&&inserted.data)return inserted.data;
+
+    // A timed-out PostgREST response does not prove the insert was rolled back.
+    // Reconcile by the unique object path before deciding whether it is safe to
+    // remove the uploaded object.
+    for(let attempt=0;attempt<3;attempt++){
+      const reconciled=await db.from("aeroshell_messages").select(ATTACHMENT_MESSAGE_COLUMNS)
+        .eq("sender_id",row.sender_id).eq("attachment_path",row.attachment_path).maybeSingle();
+      if(reconciled.data)return reconciled.data;
+      if(reconciled.error){
+        const uncertain=new Error("The file was uploaded, but WhatsApp could not verify whether its message was saved. The uploaded file was kept safely. Refresh this conversation before retrying.");
+        uncertain.code=WA_ATTACHMENT_STATE_UNKNOWN;
+        uncertain.cause=reconciled.error;
+        throw uncertain;
+      }
+      if(attempt<2)await new Promise(resolve=>setTimeout(resolve,300));
+    }
+    throw inserted.error||new Error("The attachment message was not saved.");
+  }
+
   async function uploadStoredAttachment(blobOrFile, options) {
     const me=getUser(), chat=options.chatId?getChatById(options.chatId):currentSelectedChat();
     const isVoice=options.type==="voice";
@@ -1328,15 +1462,15 @@
         attachment_size:uploadFile.size
       };
       if(isVoice)row.voice_duration_ms=Math.max(1,Math.min(120000,Math.round(options.durationMs||1000)));
-      const {data,error}=await db.from("aeroshell_messages").insert(row)
-        .select("id,sender_id,recipient_id,group_id,body,message_type,created_at,edited_at,attachment_name,attachment_path,attachment_mime,attachment_size,voice_duration_ms,reply_to_message_id,forwarded_from_message_id").single();
-      if(error)throw error;
+      const data=await insertStoredAttachmentMessage(row);
       if(data){insertMessageIntoUI(data);void dispatchServerPush("notify-message",{messageId:data.id});}
       if(!isVoice)say("Attachment sent.");
       else say("Voice message sent.");
       return true;
     }catch(error){
-      try{await db.storage.from(ATTACHMENT_BUCKET).remove([path]);}catch(_){}
+      if(error.code!==WA_ATTACHMENT_STATE_UNKNOWN){
+        try{await db.storage.from(ATTACHMENT_BUCKET).remove([path]);}catch(_){}
+      }
       say(safeError(error,"Attachment upload failed. Check your connection and try again."));
       return false;
     }
@@ -1376,12 +1510,12 @@
               message_type:"file",attachment_path:path,attachment_name:filename,
               attachment_mime:mime,attachment_size:Number(file.size)
             };
-            const {data,error}=await db.from("aeroshell_messages").insert(row)
-              .select("id,sender_id,recipient_id,group_id,body,message_type,created_at,edited_at,attachment_name,attachment_path,attachment_mime,attachment_size,voice_duration_ms,reply_to_message_id,forwarded_from_message_id").single();
-            if(error)throw error;
+            const data=await insertStoredAttachmentMessage(row);
             if(data){insertMessageIntoUI(data);void dispatchServerPush("notify-message",{messageId:data.id});}
           }catch(error){
-            try{await db.storage.from(ATTACHMENT_BUCKET).remove([path]);}catch(_){}
+            if(error.code!==WA_ATTACHMENT_STATE_UNKNOWN){
+              try{await db.storage.from(ATTACHMENT_BUCKET).remove([path]);}catch(_){}
+            }
             throw error;
           }
         }
@@ -2230,13 +2364,13 @@
   bridge.isBackendUserOnline=isBackendUserOnline;
   bridge.setBackendChatActivity=(activity,active,chatId)=>setChatActivity(activity,active,chatId?getChatById(chatId):currentSelectedChat());
   bridge.sendBackendMessage=sendMessage;bridge.searchBackendPeople=searchPeople;bridge.requestBackend=sendRequest;bridge.markAllBackendRead=markAllRead;
-  bridge.hideBackendMessage=hideMessageForMe;bridge.deleteBackendMessage=deleteMessageForEveryone;bridge.editBackendMessage=editMessage;bridge.forwardBackendMessage=forwardMessage;bridge.reactBackendMessage=toggleMessageReaction;
+  bridge.hideBackendMessage=hideMessageForMe;bridge.hideBackendMessages=hideMessagesForMe;bridge.deleteBackendMessage=deleteMessageForEveryone;bridge.editBackendMessage=editMessage;bridge.forwardBackendMessage=forwardMessage;bridge.reactBackendMessage=toggleMessageReaction;
   bridge.uploadBackendAttachment=uploadStoredAttachment;bridge.shareIncomingContent=shareIncomingContent;bridge.blockBackendUser=blockUser;bridge.reportBackendUser=reportUser;bridge.sendBackendPoll=sendPoll;bridge.voteBackendPoll=votePoll;bridge.sendBackendEvent=sendEvent;bridge.respondBackendEvent=respondToEvent;
   window.waBackendEnablePush=enableDevicePush;
   window.waBackendUpdatePushPreferences=updateDevicePushPreferences;
   window.waBackendTestCallPush=testCallPush;
   window.waBackendOpenLinkedDevices=openLinkedDevices;
-  window.waBackend={client:db,load:()=>loadData(false),openMessageNotification,safeError,searchPeople,sendMessage,hideMessageForMe,deleteMessageForEveryone,editMessage,forwardMessage,toggleMessageReaction,markAllRead,enableDevicePush,updateDevicePushPreferences,testCallPush,openLinkedDevices,revokeLinkedDevice};
+  window.waBackend={client:db,load:()=>loadData(false),openMessageNotification,safeError,searchPeople,sendMessage,hideMessageForMe,hideMessagesForMe,deleteMessageForEveryone,editMessage,forwardMessage,toggleMessageReaction,markAllRead,enableDevicePush,updateDevicePushPreferences,testCallPush,openLinkedDevices,revokeLinkedDevice};
   function showStartupRecovery(message) {
     if(typeof window.waShowStartupRecovery==="function")window.waShowStartupRecovery(String(message||"WhatsApp is still reconnecting. Retry when your connection is available."));
     else{
@@ -2245,26 +2379,34 @@
       console.warn("[backend] Startup recovery:",message);
     }
   }
+  let startupFinishRequested=false;
   function finishStartup(showAuth) {
-    const root = $("#app-screen");
-    const auth = $("#auth-screen");
-    const boot = $("#boot-screen");
-    if (showAuth) {
-      if (root) root.classList.add("hidden");
-      if (auth) auth.classList.remove("hidden");
-    } else {
-      if (auth) auth.classList.add("hidden");
-      if (root) root.classList.remove("hidden");
-    }
-    if (boot && !boot.hidden) {
-      boot.classList.add("is-leaving");
-      window.setTimeout(()=>{
-        boot.hidden=true;
-        boot.classList.remove("is-leaving");
-      },460);
-    }
-    if (document.body) document.body.classList.remove("wa-booting");
-    try { window.dispatchEvent(new Event("wa-startup-finished")); } catch (_) {}
+    if(startupFinishRequested)return;
+    startupFinishRequested=true;
+    const finish=()=>{
+      const root=$("#app-screen");
+      const auth=$("#auth-screen");
+      const boot=$("#boot-screen");
+      if(showAuth){
+        if(root)root.classList.add("hidden");
+        if(auth)auth.classList.remove("hidden");
+      }else{
+        if(auth)auth.classList.add("hidden");
+        if(root)root.classList.remove("hidden");
+      }
+      if(boot&&!boot.hidden){
+        boot.classList.add("is-leaving");
+        window.setTimeout(()=>{
+          boot.hidden=true;
+          boot.classList.remove("is-leaving");
+        },520);
+      }
+      if(document.body)document.body.classList.remove("wa-booting");
+      try{window.dispatchEvent(new Event("wa-startup-finished"));}catch(_){}
+    };
+    const started=Number(window.__waBootStartedAt)||performance.now();
+    const elapsed=Math.max(0,performance.now()-started);
+    window.setTimeout(finish,Math.max(0,900-elapsed));
   }
   async function bootstrap(){
     if(!db){

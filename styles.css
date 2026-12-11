@@ -46,7 +46,7 @@ button,input,textarea,select{max-width:100%}
 .request-info,.chat-copy,.setting-copy,.community-copy{min-width:0}
 #install-app-button{display:flex;align-items:center;justify-content:center;width:calc(100% - 40px);max-width:420px;min-height:44px;margin:14px auto 3px;padding:10px 16px;border:1px solid #008f72;border-radius:10px;background:#00a884;color:#fff;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 3px 8px #008f7218}
 #install-app-button:hover{background:#008f72}
-#install-app-button:focus-visible,.wa-call-window button:focus-visible{outline:3px solid #69a9ff;outline-offset:3px}
+#install-app-button:focus-visible,.wa-call-window button:focus-visible{outline:3px solid #00a884;outline-offset:3px}
 #call-overlay-root{position:relative;z-index:10000}
 .wa-call-backdrop{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;overflow:auto;padding:16px;background:rgba(13,25,29,.68);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .wa-call-window{width:min(520px,100%);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;gap:0;overflow:hidden;background:#f8fbfc;color:#102126;border:1px solid #d8e1e4;border-radius:20px;box-shadow:0 24px 80px #0004}
@@ -1251,7 +1251,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,[role="button"]:
 .wa-call-mini-restore,.wa-call-mini-end{min-height:40px;padding:0 12px;border:0;border-radius:10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
 .wa-call-mini-restore{background:#fff;color:#202124}
 .wa-call-mini-end{background:#df3e52;color:#fff}
-.wa-call-mini button:focus-visible,.wa-call-minimize:focus-visible{outline:3px solid #75b9ff;outline-offset:3px}
+.wa-call-mini button:focus-visible,.wa-call-minimize:focus-visible{outline:3px solid #00a884;outline-offset:3px}
 @media(min-width:701px){
   .wa-call-mini{left:auto;right:22px;bottom:22px;width:min(460px,calc(100vw - 44px));margin:0}
 }
@@ -1381,3 +1381,110 @@ html.theme-dark,html.theme-dark body,body.theme-dark{color-scheme:dark;backgroun
 .message-meta .message-read-status.is-failed,.message-meta .message-read-status.is-failed svg,.preview-check.is-failed{color:#d9534f!important}
 .message-meta .message-read-status.is-sent,.message-meta .message-read-status.is-sent svg,.preview-check.is-delivered{color:#7a8b91!important}
 .theme-dark .message-meta .message-read-status.is-queued,.theme-dark .message-meta .message-read-status.is-queued svg{color:#e3b45b!important}
+
+
+/* Mobile safe-area and touch feedback stability pass. */
+.app-screen{padding-top:env(safe-area-inset-top,0px)}
+.app-screen button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.sidebar-header .icon-button,.conversation-header .icon-button,.screen-header .icon-button,.details-header .icon-button,.settings-detail-header .icon-button{min-width:40px;min-height:40px}
+.chat-row,.mobile-tab,.rail-button,.icon-button,.primary-button,.secondary-button,.wa-call-history-row{transition:transform .16s ease,background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease}
+.chat-row:active,.mobile-tab:active,.rail-button:active,.icon-button:active,.primary-button:active,.secondary-button:active,.wa-call-history-row:active{transform:scale(.985)}
+@media(prefers-reduced-motion:reduce){
+  .chat-row,.mobile-tab,.rail-button,.icon-button,.primary-button,.secondary-button,.wa-call-history-row{transition:none!important;animation:none!important}
+  .chat-row:active,.mobile-tab:active,.rail-button:active,.icon-button:active,.primary-button:active,.secondary-button:active,.wa-call-history-row:active{transform:none}
+}
+
+
+/* WhatsApp UI finish: calmer surfaces, responsive navigation and native-feeling motion. */
+:where(button,a,input,textarea,select):focus:not(:focus-visible){outline:none!important;box-shadow:none!important}
+:where(button,a):focus-visible{outline:2px solid #00a884!important;outline-offset:2px}
+button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.app-screen{isolation:isolate;background:#fff}
+.app-workspace{background:#fff}
+.app-rail{background:#f7f8fa}
+.chat-sidebar{background:#fff}
+.sidebar-header{background:#fff}
+.sidebar-header .icon-button,.conversation-header .icon-button,.screen-header .icon-button,.details-header .icon-button,.settings-detail-header .icon-button{width:42px;height:42px;min-width:42px;min-height:42px;border-radius:50%;transition:background-color .18s ease,color .18s ease,transform .18s cubic-bezier(.2,.8,.2,1)}
+.sidebar-header .icon-button:active,.conversation-header .icon-button:active,.screen-header .icon-button:active,.details-header .icon-button:active,.settings-detail-header .icon-button:active{transform:scale(.92)}
+.search-box{border-radius:24px;background:#f0f2f5;transition:background-color .2s ease,box-shadow .2s ease}
+.search-box:focus-within{background:#edf1f2;box-shadow:inset 0 0 0 1px #d8e1e3}
+.filter-chip{transition:background-color .18s ease,color .18s ease,transform .18s cubic-bezier(.2,.8,.2,1)}
+.filter-chip:active{transform:scale(.96)}
+.chat-row{transition:background-color .18s ease,transform .18s cubic-bezier(.2,.8,.2,1)}
+.chat-row:active{transform:scale(.992);background:#f3f6f5}
+.chat-row.selected{background:#f0f2f5}
+.avatar{flex-shrink:0}
+.message-scroll{scroll-behavior:smooth;overscroll-behavior:contain}
+.message-bubble{border-radius:9px;transition:background-color .18s ease,transform .18s cubic-bezier(.2,.8,.2,1)}
+.message-row.outgoing .message-bubble{border-top-right-radius:3px}
+.message-row.incoming .message-bubble{border-top-left-radius:3px}
+.message-row.message-selected .message-bubble{outline:2px solid #00a884;outline-offset:2px;box-shadow:0 0 0 4px #00a88418}
+.conversation-header{box-shadow:0 1px 2px #0b141a0b}
+.composer{gap:8px}
+.composer-box{border-radius:22px;transition:box-shadow .18s ease,border-color .18s ease}
+.composer-box:focus-within{border-color:#cbdad5;box-shadow:0 1px 3px #0b141a10}
+.send-button{transition:background-color .18s ease,transform .18s cubic-bezier(.2,.8,.2,1),color .18s ease}
+.send-button:active{transform:scale(.9)}
+.mobile-nav{grid-template-columns:repeat(5,minmax(0,1fr))}
+.mobile-tab{transition:color .2s ease,background-color .2s ease,transform .18s cubic-bezier(.2,.8,.2,1)}
+.mobile-tab:active{transform:scale(.95)}
+.mobile-tab.active .mobile-tab-icon{transition:background-color .2s ease,transform .2s cubic-bezier(.2,.8,.2,1);transform:translateY(-1px)}
+.primary-button,.secondary-button,.danger-button,.auth-primary,.auth-secondary{transition:background-color .18s ease,border-color .18s ease,color .18s ease,transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s ease}
+.primary-button:active,.secondary-button:active,.danger-button:active,.auth-primary:active,.auth-secondary:active{transform:scale(.98)}
+.popup-menu{transform-origin:top right;animation:wa-pop-in .18s cubic-bezier(.16,1,.3,1) both}
+.dialog-backdrop{animation:wa-backdrop-in .16s ease both}
+.dialog{animation:wa-dialog-in .24s cubic-bezier(.16,1,.3,1) both}
+.toast{animation:wa-toast-in .22s cubic-bezier(.16,1,.3,1) both}
+.message-attachment-open,.wa-poll-option,.wa-event-rsvp,.setting-row,.community-row,.channel-row{transition:background-color .18s ease,border-color .18s ease,transform .18s cubic-bezier(.2,.8,.2,1)}
+.message-attachment-open:active,.wa-poll-option:active,.wa-event-rsvp:active{transform:scale(.99)}
+.deleted-message .message-bubble{background:#f3f4f4!important;color:#667781!important;box-shadow:none!important}
+.deleted-message .message-deleted-label{display:inline-flex;align-items:center;gap:6px;color:#667781;font-size:13px}
+.deleted-message-label svg{width:14px;height:14px;flex:0 0 14px;stroke:currentColor;opacity:.8}
+.deleted-message-label em{font-style:italic}
+.reply-target-flash .message-bubble{outline:2px solid #00a884!important;outline-offset:3px;box-shadow:0 0 0 5px #00a88418!important}
+.wa-call-mini button:focus-visible,.wa-call-minimize:focus-visible,#install-app-button:focus-visible,.wa-call-window button:focus-visible{outline:2px solid #00a884!important;outline-offset:3px;box-shadow:none!important}
+@keyframes wa-pop-in{from{opacity:0;transform:translateY(-5px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes wa-backdrop-in{from{opacity:0}to{opacity:1}}
+@keyframes wa-dialog-in{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes wa-toast-in{from{opacity:0;transform:translate(-50%,8px) scale(.97)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@media(max-width:700px){
+  .sidebar-header{height:62px;flex-basis:62px;padding:0 12px 0 15px}
+  .mobile-brand{gap:9px}
+  .mobile-brand-icon{width:34px;height:34px;flex-basis:34px;border-radius:10px}
+  .mobile-brand span{font-size:23px;letter-spacing:-.7px;color:#075e54}
+  .mobile-only .icon-button{width:40px;height:40px}
+  .search-row{padding:2px 12px 9px}
+  .search-box{height:39px;border-radius:22px}
+  .filter-row{padding:0 12px 11px}
+  .filter-chip{height:34px;border-radius:18px}
+  .chat-row{height:78px;padding:0 13px;gap:12px}
+  .chat-row:after{left:78px}
+  .avatar{height:50px;width:50px;flex-basis:50px}
+  .chat-name{font-size:16px;font-weight:500}
+  .chat-preview{font-size:13px}
+  .mobile-nav{height:calc(64px + env(safe-area-inset-bottom));padding:0 3px env(safe-area-inset-bottom);background:#fff;border-top:1px solid #e8edef;box-shadow:0 -3px 14px #102b2510;grid-template-columns:repeat(5,minmax(0,1fr))}
+  .mobile-tab{gap:2px;font-size:10px;font-weight:600}
+  .mobile-tab-icon{width:52px;height:29px;border-radius:18px}
+  .mobile-tab-icon svg{width:21px;height:21px}
+  .mobile-tab.active{color:#075e54}
+  .mobile-tab.active .mobile-tab-icon{background:#d9fdd3}
+  .mobile-brand span{font-size:22px}
+  .conversation-header{height:60px;flex-basis:60px;background:#f0f2f5}
+  .message-scroll{padding-top:14px;background-image:radial-gradient(#c8c2b8 .55px,transparent .55px);background-size:19px 19px}
+  .message-bubble{max-width:88%;padding:7px 9px 6px}
+  .composer{min-height:64px;padding:8px 8px max(8px,env(safe-area-inset-bottom));background:#f0f2f5;gap:6px}
+  .composer-tool{width:36px}
+  .composer-box{min-height:42px;border-radius:22px}
+  .send-button{width:40px;height:40px;border-radius:50%;background:#008069;color:#fff}
+}
+@media(max-width:380px){
+  .mobile-brand span{font-size:20px}
+  .mobile-brand-icon{width:31px;height:31px;flex-basis:31px}
+  .mobile-only .icon-button{width:36px}
+  .chat-row{padding:0 10px}
+  .mobile-tab-icon{width:46px}
+}
+@media(prefers-reduced-motion:reduce){
+  .popup-menu,.dialog-backdrop,.dialog,.toast{animation:none!important}
+  .message-scroll{scroll-behavior:auto}
+}
