@@ -1552,3 +1552,11 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   .settings-detail-content .section-card{animation:none!important}
   .settings-nav-item,.setting-option,.setting-row,.chat-row,.filter-chip,.primary-button,.secondary-button,.icon-button,.toggle{transition:none!important}
 }
+
+@media(max-width:700px){
+  .settings-mobile-nav select{background:#e8f6ee;border-color:#a7d6bc;color:#006e56;box-shadow:inset 3px 0 0 var(--wa-accent);font-weight:700}
+  .settings-mobile-nav select:focus{border-color:var(--wa-accent);box-shadow:0 0 0 3px #00a88420,inset 3px 0 0 var(--wa-accent)}
+}
+.theme-dark .settings-mobile-nav{background:#111b21;border-color:#28363d}
+.theme-dark .settings-mobile-nav label{color:#aebac1}
+.theme-dark .settings-mobile-nav select{background:#17372f;border-color:#3a6b58;color:#d9fdd3}
