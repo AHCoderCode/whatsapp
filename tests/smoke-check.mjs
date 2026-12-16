@@ -135,7 +135,7 @@ check("conversation refreshes preserve the live composer and message scroll", ()
   includes(files.app, "function isComposerEngaged()");
   includes(files.app, "function refreshVisibleConversationMessages()");
   includes(files.app, "const composerHasDraft=!!(composerInput&&String(composerInput.value||\"\").trim());");
-  includes(files.backend, "const preserveComposer = !!oldInput");
+  includes(files.app, "const preserveComposer = !!oldInput");
   includes(files.backend, "refreshVisibleConversationMessages()");
   includes(files.app, 'requestAnimationFrame(()=>{const input=$("#message-input");if(input&&!window.matchMedia("(max-width:700px)").matches)input.focus({preventScroll:true});});');
 });
