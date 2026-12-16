@@ -60,7 +60,6 @@
       ["checks","Read receipts","Show read receipts in one-to-one chats.","toggle"],
       ["users","Groups","Choose who can add you to groups.","My contacts"],
       ["lock","App lock","Require a four-digit PIN when WhatsApp opens or returns to the foreground.","button"],
-      ["clock","Disappearing messages","Choose a timer for the conversation you currently have open.","Off"]
     ],
     chats:[
       ["database","Chat backup","Download the conversations and profile loaded in this app.","button"],
@@ -1280,6 +1279,7 @@
     if(title==="Privacy Policy"){window.location.href="/privacy-policy.html";return;}
     if(title==="Terms of Service"){window.location.href="/terms-of-service.html";return;}
     if(title==="Blocked contacts"){setView("blocked");return;}
+    if(title==="Log out"){handleAction("logout",{});return;}
     if(title==="Terms and privacy policy"){window.location.href="/privacy-policy.html";return;}
     if(title==="App info"){
       openDialog("App info","<p class='screen-description'><strong>WhatsApp-inspired web app</strong><br>Build: 2026.10.28<br>Installed web app · Service worker updates enabled</p><p class='screen-description'>This is an independent app and is not the official WhatsApp service.</p>","<button class='secondary-button' data-action='close-dialog'>Close</button>");return;
@@ -1293,7 +1293,6 @@
     }
     if(title==="Wallpaper"){chooseWallpaperDialog();return;}
     if(title==="Spell check"){state.settings.spellcheck=!state.settings.spellcheck;saveState();applySettings();renderSettings();toast("Spell check "+(state.settings.spellcheck?"enabled":"disabled")+".");return;}
-    if(title==="Security notifications"){toast("Security-code change alerts are not currently supported.");return;}
     if(title==="Disappearing messages"){const chat=currentChat();if(chat){handleAction("disappearing",{});return;}openDialog("Disappearing messages","<p class='screen-description'>Open a conversation first to choose its disappearing-message timer.</p>","<button class='secondary-button' data-action='close-dialog'>Close</button>");return;}
     if(title==="Two-step verification"){
       openDialog(title,"<p class='screen-description'>This app does not yet provide server-enforced two-step verification. A browser-only PIN is not account security, so this control does not claim to protect your account.</p>","<button class='secondary-button' data-action='close-dialog'>Close</button>");return;
@@ -1375,7 +1374,7 @@
         "<button class='wa-profile-field' data-action='change-profile-photo'><span><small>Profile photo</small><strong>Change or upload photo</strong></span>"+icon("image")+"</button></div>"+
         "<p class='wa-profile-helper'>Your profile changes are saved to your account and shared with contacts in this app.</p></section>";
     }
-    if(settingsTab==="privacy")content+="<p class='settings-privacy-note'>Visibility choices are saved on this device. Profile photo, About, Status and online visibility are not yet enforced by the server, so do not rely on them to hide account information.</p>";
+    if(settingsTab==="privacy")content+="<p class='settings-privacy-note'>These choices are saved on this device only. Profile photo, About, Status, online visibility and group permissions are not yet enforced by the server. Do not rely on them to hide account information.</p>";
     content+="<div class='section-card'>"+options.map(opt=>{
       let side="";
       const settingMap={"Read receipts":"readReceipts","Enter is send":"enterToSend","Reduce motion":"reduceMotion","Keyboard navigation":"keyboardNav","High contrast":"highContrast","Spell check":"spellcheck","Messages":"messageNotifications","Groups":"groupNotifications","Calls":"callNotifications"};
