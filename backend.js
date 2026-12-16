@@ -21,6 +21,7 @@
   let refreshWaiters = [], foregroundRefreshTimer = null, lastForegroundRefreshAt = 0;
   let liveReconnectTimer = null;
   let deviceHeartbeatTimer = null, deviceSyncIdentity = "";
+  const sendingMessageChats=new Set();
 
   const getUser = () => bridge.getCurrentUser();
   const appState = () => bridge.getState();
@@ -463,7 +464,10 @@
     bridge.renderSidebar();
     if(typeof bridge.isConversationVisible==="function"&&bridge.isConversationVisible(chat.id)){
       const appended=typeof bridge.appendBackendMessage==="function"&&bridge.appendBackendMessage(msg,chat);
-      if(!appended)bridge.renderMain();
+      if(!appended){
+        if(bridge.isComposerEngaged&&bridge.isComposerEngaged()&&bridge.refreshVisibleConversationMessages)bridge.refreshVisibleConversationMessages();
+        else bridge.renderMain();
+      }
       if(msg.from==="them")void markReadForChat(chat);
     }
     void persistCurrentOfflineSnapshot();
@@ -1056,9 +1060,12 @@
     const me=getUser(),chat=bridge.getCurrentChat(),body=String(value||"").trim();
     if(!me||!me.isSupabase){say("Sign in with a WhatsApp account to send real messages.");return false;}
     if(!chat||!body)return false;
-    setChatActivity("typing",false,chat);
     const quote=replyToMessageId?chat.messages.find(m=>String(m.id)===String(replyToMessageId)):null;
     if(replyToMessageId&&!quote){say("That message is no longer in this conversation. Select it again to reply.");return false;}
+    const chatKey=String(chat.id);
+    if(sendingMessageChats.has(chatKey))return false;
+    sendingMessageChats.add(chatKey);
+    setChatActivity("typing",false,chat);
     const messageId=newMessageUuid();
     const payload={id:messageId,sender_id:me.id,recipient_id:chat.type==="group"?null:chat.id,group_id:chat.type==="group"?chat.id:null,body,message_type:"text",reply_to_message_id:quote?quote.id:null,forwarded_from_message_id:null};
     const button=$(".send-button");if(button)button.disabled=true;
@@ -1074,7 +1081,7 @@
       if(isNetworkFailure(error))return await queueOfflineMessage(chat,body,quote,payload);
       say(safeError(error,"Message was not delivered."));
       return false;
-    }finally{if(button)button.disabled=false;}
+    }finally{if(button)button.disabled=false;sendingMessageChats.delete(chatKey);}
   }
 
   async function toggleMessageReaction(messageId,emoji){
@@ -2135,6 +2142,17 @@
     }catch(error){say(safeError(error,"Could not add participants. The current account may not be a group admin."));}
   }
 
+  document.addEventListener("click",event=>{
+    const button=event.target&&event.target.closest&&event.target.closest("#message-form .send-button");
+    const me=getUser();
+    if(!button||!me||!me.isSupabase)return;
+    const input=$("#message-input");
+    const value=String(input&&input.value||"");
+    if(!value.trim())return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    void sendMessage(value,bridge.getReplyToMessageId?bridge.getReplyToMessageId():null);
+  },true);
   document.addEventListener("submit",event=>{
     const form=event.target;if(!form||!form.matches("#signup-form,#login-form,#message-form"))return;
     if(form.id===""||form.id==="signup-form"||form.id==="login-form"){event.preventDefault();event.stopImmediatePropagation();form.id==="signup-form"?void signUp(form):void signIn(form);}
