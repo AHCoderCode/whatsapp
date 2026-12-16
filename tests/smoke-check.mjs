@@ -157,7 +157,7 @@ check("Settings expose only implemented controls and give Account logout an acti
 check("Archived screens return to Chats and settings navigation is simplified", () => {
   includes(files.app, 'const backAction=title==="Archived"||title==="Locked chats"?"back-to-chats":"back-to-list";');
   includes(files.app, 'if(action==="back-to-chats"){setView("chats");return;}');
-  includes(files.app, 'id="settings-category-select"');
+  includes(files.app, "id='settings-category-select'");
   excludes(files.app, 'data-setting-tab=\'profile\'');
   excludes(files.app, '["image","Wallpaper","Set the chat wallpaper.","Default"]');
 });
@@ -814,7 +814,8 @@ check("incoming realtime messages append without replacing the active composer o
   const source=files.backend.slice(start,end);
   includes(source,"bridge.appendBackendMessage(msg,chat)");
   excludes(source,"bridge.renderMain();requestAnimationFrame");
-  includes(source,"if(!appended)bridge.renderMain();");
+  includes(source,"if(!appended){");
+  includes(source,"bridge.refreshVisibleConversationMessages()");
   includes(files.app,"draftSnapshot");
   includes(files.app,"appendBackendMessage: (message,chat)");
 });
