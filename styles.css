@@ -1505,3 +1505,50 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 @keyframes wa-dialog-in{from{opacity:0;transform:translate3d(0,18px,0) scale(.98)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
 @keyframes wa-toast-in{from{opacity:0;transform:translate(-50%,12px) scale(.97)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
 @media(prefers-reduced-motion:reduce){.wa-screen-enter{animation:none!important}.chat-row,.mobile-tab,.rail-button,.icon-button,.filter-chip,.primary-button,.secondary-button,.danger-button,.composer-tool,.send-button,.setting-row,.community-row,.channel-row,.message-attachment-open,.wa-poll-option,.wa-event-rsvp,.wa-contact-option-row,.wa-contact-detail-button{transition:none!important}}
+
+
+/* Settings interaction and layout repair. */
+:root{--wa-accent:#008069;--wa-accent-soft:#d9fdd3;--wa-accent-strong:#006e5b}
+.settings-mobile-nav{display:none}
+.settings-nav-item.active{background:#e0f5e9!important;color:#007b61!important;box-shadow:inset 3px 0 0 var(--wa-accent);font-weight:650}
+.settings-nav-item.active svg{color:var(--wa-accent)!important}
+.setting-option{min-width:0;gap:12px;transition:background-color .2s ease,box-shadow .2s ease,transform .2s ease}
+.setting-option:active{background:#eef8f2}
+.setting-option-copy{flex:1 1 0;min-width:0;overflow-wrap:break-word;word-break:normal}
+.setting-option-copy strong,.setting-option-copy span{overflow-wrap:break-word;word-break:normal}
+.setting-side-label{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:flex-end;max-width:44%;white-space:nowrap;word-break:keep-all;overflow-wrap:normal;line-height:1.3;text-align:right}
+.settings-privacy-note{margin:0 0 12px;padding:12px 14px;border:1px solid #d6e9df;border-radius:12px;background:#f1f8f4;color:#52675e;font-size:12px;line-height:1.55}
+.settings-nav-item,.setting-option,.setting-row,.chat-row,.filter-chip,.primary-button,.secondary-button,.icon-button,.toggle{transition:background-color .2s ease,color .2s ease,border-color .2s ease,box-shadow .2s ease,transform .2s cubic-bezier(.2,.8,.2,1)}
+.settings-nav-item:active,.setting-option:active,.setting-row:active{transform:scale(.992)}
+.settings-detail-content .section-card{animation:wa-settings-enter .24s cubic-bezier(.2,.8,.2,1) both}
+@keyframes wa-settings-enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.primary-button{background:var(--wa-accent);border-color:var(--wa-accent)}
+.primary-button:hover{background:var(--wa-accent-strong)}
+.toggle.on{background:var(--wa-accent)}
+.mobile-tab.active{color:var(--wa-accent)!important}
+.mobile-tab.active .mobile-tab-icon{background:var(--wa-accent-soft)!important}
+.wa-settings-profile-identity .text-button,.wa-profile-field>svg,.settings-detail-header h3{color:var(--wa-accent)}
+.message-scroll{scroll-behavior:auto!important}
+.theme-dark .settings-nav-item.active{background:#173b31!important;color:#d9fdd3!important;box-shadow:inset 3px 0 0 #00a884}
+.theme-dark .settings-privacy-note{background:#172b25;border-color:#2c5748;color:#c2d8cf}
+@media(max-width:700px){
+  .settings-mobile-nav{display:flex;flex:0 0 auto;flex-direction:column;gap:6px;padding:10px 12px;background:#f7f8fa;border-bottom:1px solid #e4e7e9}
+  .settings-mobile-nav label{font-size:11px;font-weight:650;color:#667781}
+  .settings-mobile-nav select{width:100%;min-height:42px;padding:0 12px;border:1px solid #d6e3dd;border-radius:11px;background:#fff;color:#172b25;font-size:14px;font-weight:600;outline-color:var(--wa-accent)}
+  .settings-list{display:none!important}
+  .settings-detail{flex:1 1 0;min-height:0}
+  .settings-detail-content{padding:12px 10px max(20px,env(safe-area-inset-bottom))}
+  .setting-option{min-height:68px;gap:9px;padding:11px 10px}
+  .setting-option-copy{flex:1 1 0;min-width:0}
+  .setting-option-copy strong{font-size:13px}
+  .setting-option-copy span{font-size:11px;line-height:1.4}
+  .setting-side-label{max-width:40%;font-size:11px}
+}
+@media(max-width:380px){
+  .setting-option .row-icon{width:20px;flex:0 0 20px}
+  .setting-side-label{max-width:38%;font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  .settings-detail-content .section-card{animation:none!important}
+  .settings-nav-item,.setting-option,.setting-row,.chat-row,.filter-chip,.primary-button,.secondary-button,.icon-button,.toggle{transition:none!important}
+}
