@@ -87,10 +87,10 @@ check("media, privacy, subgroup and synced-list handlers are present", () => {
   includes(files.app, "WhatsAppFeatureGaps.onBackendData");
 });
 check("feature-gap module is in the app shell cache", () => {
-  includes(files.html, "/feature-gaps.js?v=whatsapp-ui-20261211d");
-  includes(files.sw, "/feature-gaps.js?v=whatsapp-ui-20261211d");
-  includes(files.html, "/group-calls.js?v=whatsapp-ui-20261211d");
-  includes(files.sw, "/group-calls.js?v=whatsapp-ui-20261211d");
+  includes(files.html, "/feature-gaps.js?v=whatsapp-ui-20261216a");
+  includes(files.sw, "/feature-gaps.js?v=whatsapp-ui-20261216a");
+  includes(files.html, "/group-calls.js?v=whatsapp-ui-20261216a");
+  includes(files.sw, "/group-calls.js?v=whatsapp-ui-20261216a");
 });
 check("inline HTML scripts parse", () => {
   const scripts = [...files.html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
@@ -131,19 +131,32 @@ check("calls recover after prolonged disconnects and tolerate realtime signaling
   includes(files.calls, 'const transition=call&&!String(call.id).startsWith("pending-")');
   includes(files.backend, '.limit(500)');
 });
-check("conversation refreshes preserve the user's scroll and active chat", () => {
-  includes(files.app, "const sameConversation=!!previousConversation");
-  includes(files.app, 'const composerFocused=!!previousInput&&document.activeElement===previousInput;');
-  includes(files.app, 'nearBottom:!composerFocused&&');
-  includes(files.app, "data-chat-id=");
+check("conversation refreshes preserve the live composer and message scroll", () => {
+  includes(files.app, "function isComposerEngaged()");
+  includes(files.app, "function refreshVisibleConversationMessages()");
+  includes(files.app, "const composerHasDraft=!!(composerInput&&String(composerInput.value||\"\").trim());");
+  includes(files.backend, "const preserveComposer = !!oldInput");
+  includes(files.backend, "refreshVisibleConversationMessages()");
   includes(files.app, 'requestAnimationFrame(()=>{const input=$("#message-input");if(input&&!window.matchMedia("(max-width:700px)").matches)input.focus({preventScroll:true});});');
-  excludes(files.app, 'requestAnimationFrame(()=>{const sc=$("#message-scroll");if(sc)sc.scrollTop=sc.scrollHeight;const input=');
+});
+check("message sending has a direct button handler and duplicate-send protection", () => {
+  includes(files.backend, 'event.target.closest("#message-form .send-button")');
+  includes(files.backend, "const sendingMessageChats=new Set();");
+  includes(files.backend, "sendingMessageChats.add(chatKey);");
+  includes(files.backend, "sendingMessageChats.delete(chatKey);");
+});
+check("Archived screens return to Chats and settings navigation is simplified", () => {
+  includes(files.app, 'const backAction=title==="Archived"||title==="Locked chats"?"back-to-chats":"back-to-list";');
+  includes(files.app, 'if(action==="back-to-chats"){setView("chats");return;}');
+  includes(files.app, 'id="settings-category-select"');
+  excludes(files.app, 'data-setting-tab=\'profile\'');
+  excludes(files.app, '["image","Wallpaper","Set the chat wallpaper.","Default"]');
 });
 check("current asset version is shared by HTML and service worker", () => {
-  includes(files.html, "whatsapp-ui-20261211d");
-  includes(files.sw, "whatsapp-ui-20261211d");
-  includes(files.manifest, "whatsapp-ui-20261211d");
-  includes(files.sw, "whatsapp-ui-shell-v90");
+  includes(files.html, "whatsapp-ui-20261216a");
+  includes(files.sw, "whatsapp-ui-20261216a");
+  includes(files.manifest, "whatsapp-ui-20261216a");
+  includes(files.sw, "whatsapp-ui-shell-v91");
 });
 check("message delete and edit update the visible conversation before the server round-trip", () => {
   includes(files.backend, 'const DELETED_MESSAGE_BODY="wa-deleted:v1"');
@@ -263,7 +276,7 @@ check("web/PWA clients receive an actionable update banner while Android checks 
 });
 
 check("every Android Update tap refreshes and installs only the newest published APK", () => {
-  includes(files.updater, 'const APP_BUILD = "whatsapp-ui-20261211d"');
+  includes(files.updater, 'const APP_BUILD = "whatsapp-ui-20261216a"');
   includes(files.updater, "installAfterFreshCheck = true");
   includes(files.updater, "repeatFreshCheckAfterCurrent = true");
   includes(files.updater, "check(true)");
@@ -275,10 +288,10 @@ check("every Android Update tap refreshes and installs only the newest published
   includes(files.nativeActivity, "No older release was installed.");
 });
 check("PWA app shell and service worker share the current update build", () => {
-  includes(files.html, "whatsapp-ui-20261211d");
-  includes(files.sw, "whatsapp-ui-20261211d");
-  includes(files.manifest, "whatsapp-ui-20261211d");
-  includes(files.sw, "whatsapp-ui-shell-v90");
+  includes(files.html, "whatsapp-ui-20261216a");
+  includes(files.sw, "whatsapp-ui-20261216a");
+  includes(files.manifest, "whatsapp-ui-20261216a");
+  includes(files.sw, "whatsapp-ui-shell-v91");
 });
 check("Android update remains available from Settings after dismissing the banner", () => {
   includes(files.app, '["updates","download","App updates"]');
@@ -1377,7 +1390,7 @@ check("call overlay has a full-screen native-app presentation", () => {
 check("welcome screen is responsive across phones, tablets and desktop safe areas", () => {
   includes(files.html, "entry.css?v=whatsapp-entry-20261116c");
   includes(files.sw, "/entry.css?v=whatsapp-entry-20261116c");
-  includes(files.sw, "whatsapp-ui-shell-v90");
+  includes(files.sw, "whatsapp-ui-shell-v91");
   includes(files.entryCss, "env(safe-area-inset-top)");
   includes(files.entryCss, "env(safe-area-inset-bottom)");
   includes(files.entryCss, "@media (max-width: 880px)");
