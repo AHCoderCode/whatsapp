@@ -814,8 +814,9 @@ check("incoming realtime messages append without replacing the active composer o
   const source=files.backend.slice(start,end);
   includes(source,"bridge.appendBackendMessage(msg,chat)");
   excludes(source,"bridge.renderMain();requestAnimationFrame");
-  includes(source,"if(!appended){");
-  includes(source,"bridge.refreshVisibleConversationMessages()");
+  includes(source,"if(!appended)renderMainSafely();");
+  includes(files.backend,"function renderMainSafely()");
+  includes(files.backend,"renderMainSafely();");
   includes(files.app,"draftSnapshot");
   includes(files.app,"appendBackendMessage: (message,chat)");
 });
