@@ -1265,11 +1265,6 @@
       const colors=[["Green","#00a884"],["Blue","#1677d2"],["Purple","#7952b3"],["Teal","#008c8c"]];
       openDialog(title,colors.map(c=>"<button class='setting-row' data-dialog-action='save-accent' data-accent-name='"+esc(c[0])+"' data-accent-color='"+esc(c[1])+"'><span class='row-icon' style='color:"+esc(c[1])+"'>"+icon("palette")+"</span><span class='setting-copy'><span class='setting-title'>"+esc(c[0])+"</span></span>"+icon((state.settings.accent||"Green")===c[0]?"check":"circle")+"</button>").join(""),"<button class='secondary-button' data-action='close-dialog'>Close</button>");return;
     }
-    if(title==="Media auto-download"){
-      const current=state.settings.mediaAutoDownload||"Wi-Fi and mobile data";
-      const values=["Wi-Fi and mobile data","Wi-Fi only","Never"];
-      openDialog("Media auto-download","<p class='screen-description'>Choose your preferred download policy for supported attachments. This preference is stored on this browser.</p>"+values.map(value=>"<button class='setting-row' data-dialog-action='save-media-auto-download' data-media-policy='"+esc(value)+"'><span class='setting-copy'><span class='setting-title'>"+esc(value)+"</span></span>"+icon(current===value?"check":"circle")+"</button>").join(""),"<button class='secondary-button' data-action='close-dialog'>Close</button>");return;
-    }
     if(title==="Help center"){
       openDialog("Help center","<p class='screen-description'>This independent messaging app uses its own account directory. For sign-in, messaging, privacy, or calling bugs, open the repository issue tracker.</p><p><a href='https://github.com/AHCoderCode/whatsapp/issues/new' target='_blank' rel='noopener noreferrer'>Report an issue on GitHub</a></p>","<button class='secondary-button' data-action='close-dialog'>Close</button>");return;
     }
@@ -1388,7 +1383,6 @@
       else if(opt[3]==="toggle-theme")side="<button class='toggle "+(state.settings.dark?"on":"")+"' data-setting='dark' aria-pressed='"+(state.settings.dark?"true":"false")+"' aria-label='Toggle dark mode'></button>";
       else if(opt[3]==="wallpaper")side="<button class='secondary-button' data-action='wallpaper'>Change</button>";
       else if(opt[3]==="button")side="<span class='end-icon'>"+icon("chevron")+"</span>";
-      else if(opt[1]==="Media auto-download")side="<span class='setting-side-label'>"+esc(state.settings.mediaAutoDownload||"Wi-Fi and mobile data")+"</span>";
       else if(opt[1]==="App language")side="<span class='setting-side-label'>"+esc(state.settings.language||"English")+"</span>";
       else if(opt[3]==="ringer"){const ringtone=window.WhatsAppCalls&&window.WhatsAppCalls.getRingtoneInfo?window.WhatsAppCalls.getRingtoneInfo():null;side="<span class='setting-side-label'>"+esc(ringtone&&ringtone.name||"Built-in loud ringtone")+" · "+Number(ringtone&&ringtone.volume||300)+"%</span>";}
       else if(opt[3]==="call-test")side="<span class='setting-side-label'>Test now</span>";
@@ -2557,13 +2551,6 @@ function openSharedItemsDialog(chat,kind) {
           ?"Profile photo preference saved on this device. Server-side photo visibility is not enforced yet."
           :"Privacy preference saved on this device.");
         return;
-      }
-      if(action==="save-language"){
-        state.settings.language=t.dataset.language;saveState();closeDialog();renderSettings();toast("Language preference saved. Interface labels remain in English where translations are unavailable.");return;
-      }
-      if(action==="save-media-auto-download"){
-        state.settings.mediaAutoDownload=t.dataset.mediaPolicy||"Wi-Fi and mobile data";
-        saveState();closeDialog();renderSettings();toast("Media auto-download preference saved.");return;
       }
       if(action==="save-accent"){
         state.settings.accent=t.dataset.accentName;saveState();closeDialog();applySettings();renderSettings();toast("Accent color changed.");return;
