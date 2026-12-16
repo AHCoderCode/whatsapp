@@ -26,6 +26,12 @@
   const getUser = () => bridge.getCurrentUser();
   const appState = () => bridge.getState();
   const say = message => bridge.toast(message);
+  function renderMainSafely(){
+    if(bridge.isComposerEngaged&&bridge.isComposerEngaged()&&
+       bridge.refreshVisibleConversationMessages&&bridge.refreshVisibleConversationMessages())return true;
+    bridge.renderMain();
+    return false;
+  }
   const OFFLINE_DB_NAME="wa-offline-cache-v1";
   const OFFLINE_DB_VERSION=1;
   let offlineDatabasePromise=null,offlineSyncRunning=false;
@@ -137,7 +143,7 @@
         chat.lastMessageType="text";
         changed=true;
       }
-      if(changed){bridge.renderSidebar();bridge.renderMain();}
+      if(changed){bridge.renderSidebar();renderMainSafely();}
     }catch(error){console.warn("WhatsApp offline messages could not be restored:",error&&error.message||error);}
   }
   async function restoreOfflineSnapshot(me){
@@ -182,7 +188,7 @@
     chat.preview=message.text;chat.time=message.time;chat.lastOutgoing=true;chat.lastMessageType="text";chat.unread=0;
     if(quote&&bridge.clearReplyToMessage)bridge.clearReplyToMessage(quote.id);
     const input=$("#message-input");if(input){input.value="";input.style.height="";input.dispatchEvent(new Event("input",{bubbles:true}));}
-    bridge.renderSidebar();bridge.renderMain();
+    bridge.renderSidebar();renderMainSafely();
     say("Saved on this device. This message will send automatically when your connection returns.");
     void persistCurrentOfflineSnapshot();
     return true;
@@ -221,7 +227,7 @@
           const state=appState(),chat=state&&state.chats.find(row=>String(row.id)===String(item.chatId));
           const message=chat&&chat.messages.find(row=>String(row.id)===String(item.id));
           if(message){message.status="failed";message.sendError=item.error;}
-          bridge.renderSidebar();bridge.renderMain();
+          bridge.renderSidebar();renderMainSafely();
           say("An offline message could not be sent: "+item.error);
         }
       }
@@ -464,10 +470,7 @@
     bridge.renderSidebar();
     if(typeof bridge.isConversationVisible==="function"&&bridge.isConversationVisible(chat.id)){
       const appended=typeof bridge.appendBackendMessage==="function"&&bridge.appendBackendMessage(msg,chat);
-      if(!appended){
-        if(bridge.isComposerEngaged&&bridge.isComposerEngaged()&&bridge.refreshVisibleConversationMessages)bridge.refreshVisibleConversationMessages();
-        else bridge.renderMain();
-      }
+      if(!appended)renderMainSafely();
       if(msg.from==="them")void markReadForChat(chat);
     }
     void persistCurrentOfflineSnapshot();
@@ -643,7 +646,7 @@
             const message=(chat.messages||[]).find(item=>String(item.id)===String(row.message_id)&&item.from==="me");
             if(message)message.status="read";
           }
-          bridge.renderSidebar();bridge.renderMain();
+          bridge.renderSidebar();renderMainSafely();
         }
         void loadData(true);
       })
@@ -1125,7 +1128,7 @@
     Array.from(new Set((chats||[]).filter(Boolean))).forEach(refreshChatPreview);
     bridge.saveState();
     bridge.renderSidebar();
-    bridge.renderMain();
+    renderMainSafely();
     void persistCurrentOfflineSnapshot();
   }
   function removeLocalMessages(messageIds){
@@ -1383,7 +1386,7 @@
     list.forEach(message=>{message.read=true;});
     (s.chats||[]).forEach(chat=>{chat.unread=0;});
     bridge.renderSidebar();
-    if(bridge.getSelectedChatId&&bridge.getSelectedChatId()!==null)bridge.renderMain();
+    if(bridge.getSelectedChatId&&bridge.getSelectedChatId()!==null)renderMainSafely();
     return list.length;
   }
   async function markReadForChat(chat) {
