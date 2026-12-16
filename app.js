@@ -3091,23 +3091,31 @@ function openSharedItemsDialog(chat,kind) {
       const oldInput = $("#message-input");
       const draft = oldInput ? oldInput.value : "";
       const wasTyping = !!oldInput && document.activeElement === oldInput;
+      const preserveComposer = !!oldInput && (wasTyping || !!String(draft || "").trim());
       const selection = oldInput && typeof oldInput.selectionStart === "number" ? [oldInput.selectionStart, oldInput.selectionEnd] : null;
       const scrollBefore = $("#message-scroll") ? $("#message-scroll").scrollTop : null;
-      renderApp();
-      const nextInput = $("#message-input");
-      if (nextInput && draft) {
-        nextInput.value = draft;
-        nextInput.style.height="auto";
-        nextInput.style.height=Math.min(nextInput.scrollHeight,106)+"px";
-        syncComposerButton(nextInput);
+      const refreshedInPlace = preserveComposer && refreshVisibleConversationMessages();
+      if (refreshedInPlace) {
+        renderSidebar();
+      } else {
+        renderApp();
+        const nextInput = $("#message-input");
+        if (nextInput && draft) {
+          nextInput.value = draft;
+          nextInput.style.height="auto";
+          nextInput.style.height=Math.min(nextInput.scrollHeight,106)+"px";
+          syncComposerButton(nextInput);
+        }
+        if (nextInput && wasTyping) {
+          nextInput.focus({ preventScroll: true });
+          if (selection) try { nextInput.setSelectionRange(selection[0], selection[1]); } catch (_) {}
+        }
+        const nextScroll = $("#message-scroll");
+        if (nextScroll && scrollBefore !== null) nextScroll.scrollTop = scrollBefore;
       }
-      if (nextInput && wasTyping) {
-        nextInput.focus({ preventScroll: true });
-        if (selection) try { nextInput.setSelectionRange(selection[0], selection[1]); } catch (_) {}
-      }
-      const nextScroll = $("#message-scroll");
-      if (nextScroll && scrollBefore !== null) nextScroll.scrollTop = scrollBefore;
     },
+    isComposerEngaged: () => isComposerEngaged(),
+    refreshVisibleConversationMessages: () => refreshVisibleConversationMessages(),
     render: () => renderApp(),
     renderMain: () => renderMain(),
     renderSidebar: () => renderSidebar(),
