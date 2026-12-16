@@ -145,6 +145,15 @@ check("message sending has a direct button handler and duplicate-send protection
   includes(files.backend, "sendingMessageChats.add(chatKey);");
   includes(files.backend, "sendingMessageChats.delete(chatKey);");
 });
+check("Settings expose only implemented controls and give Account logout an action", () => {
+  includes(files.app, 'if(title==="Log out"){handleAction("logout",{});return;}');
+  excludes(files.app, '"Media auto-download"');
+  excludes(files.app, '"Keep chats archived"');
+  excludes(files.app, '"Reaction notifications"');
+  excludes(files.app, '"Security notifications"');
+  includes(files.app, "These choices are saved on this device only.");
+  includes(files.app, 'data-setting-value=\'"+esc(value)+"\'');
+});
 check("Archived screens return to Chats and settings navigation is simplified", () => {
   includes(files.app, 'const backAction=title==="Archived"||title==="Locked chats"?"back-to-chats":"back-to-list";');
   includes(files.app, 'if(action==="back-to-chats"){setView("chats");return;}');
