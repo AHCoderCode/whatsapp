@@ -45,7 +45,7 @@
     ["account","key","Account"],["privacy","shield","Privacy"],["chats","chat","Chats"],
     ["notifications","bell","Notifications"],["personalization","palette","Appearance"],
     ["storage","database","Storage and data"],["accessibility","users","Accessibility"],
-    ["language","globe","App language"],["updates","download","App updates"],["help","help","Help"],["shortcuts","keyboard","Keyboard shortcuts"]
+    ["updates","download","App updates"],["help","help","Help"],["shortcuts","keyboard","Keyboard shortcuts"]
   ];
   const settingDescriptions = {
     account:[
@@ -66,8 +66,6 @@
       ["clock","Disappearing messages","Set a default message timer.","Off"]
     ],
     chats:[
-      ["palette","Theme","Choose light, dark or system theme.","Light"],
-      ["image","Wallpaper","Set the chat wallpaper.","Default"],
       ["archive","Keep chats archived","Archived chats stay archived when new messages arrive.","toggle"],
       ["database","Chat backup","Download the conversations and profile loaded in this app.","button"],
       ["image","Media visibility","Show downloaded media in your device gallery.","toggle"],
@@ -95,7 +93,8 @@
     accessibility:[
       ["help","Reduce motion","Limit interface animations.","toggle"],
       ["users","Keyboard navigation","Navigate the interface with a keyboard.","toggle"],
-      ["palette","High contrast","Improve contrast in the interface.","toggle"]
+      ["palette","High contrast","Improve contrast in the interface.","toggle"],
+      ["spellcheck","Spell check","Use your browser's spell-check while typing.","toggle"]
     ],
     language:[
       ["globe","App language","Language used in this preview.","English"],
@@ -628,8 +627,10 @@
     if(!message||!chat||view!=="chats"||String(selectedChatId)!==String(chat.id))return false;
     const sc=$("#message-scroll",main);
     if(!sc)return false;
+    const composerInput=$("#message-input",main);
     const composerFocused=!!document.activeElement&&document.activeElement.id==="message-input";
-    const nearBottom=!composerFocused&&sc.scrollHeight-sc.scrollTop-sc.clientHeight<90;
+    const composerHasDraft=!!(composerInput&&String(composerInput.value||"").trim());
+    const nearBottom=!composerFocused&&!composerHasDraft&&sc.scrollHeight-sc.scrollTop-sc.clientHeight<90;
     const previous=(chat.messages||[]).length>1?chat.messages[chat.messages.length-2]:null;
     if(message.date&&(!previous||previous.date!==message.date)){
       const date=document.createElement("div");
@@ -647,6 +648,32 @@
     if(nearBottom)sc.scrollTop=sc.scrollHeight;
     return true;
   }
+  function isComposerEngaged(){
+    const input=$("#message-input",main);
+    return view==="chats"&&selectedChatId!==null&&!!input&&
+      (document.activeElement===input||!!String(input.value||"").trim());
+  }
+  function refreshVisibleConversationMessages(){
+    const chat=currentChat();
+    if(view!=="chats"||selectedChatId===null||!chat||String(chat.id)!==String(selectedChatId))return false;
+    const sc=$("#message-scroll",main);
+    if(!sc)return false;
+    const top=sc.scrollTop;
+    let markup="<div class='encryption-notice'>"+icon("lock")+" Messages sync through your account backend. This app does not provide end-to-end encryption.</div>";
+    let previousDate="";
+    (chat.messages||[]).forEach(message=>{
+      if(message.date&&message.date!==previousDate){
+        const label=message.date==="TODAY"?"Today":message.date==="YESTERDAY"?"Yesterday":String(message.date).toLowerCase().replace(/^\w/,c=>c.toUpperCase());
+        markup+="<div class='date-separator'>"+esc(label)+"</div>";
+        previousDate=message.date;
+      }
+      markup+=messageHTML(message,chat);
+    });
+    sc.innerHTML=markup;
+    sc.scrollTop=Math.min(top,Math.max(0,sc.scrollHeight-sc.clientHeight));
+    syncMessageSelectionUI();
+    return true;
+  }
   function renderConversation(chat) {
     if (!chat) { renderWelcome(); return; }
     const previousConversation=main.querySelector(".conversation");
@@ -662,7 +689,7 @@
     const composerFocused=!!previousInput&&document.activeElement===previousInput;
     const scrollSnapshot=previousScroll?{
       top:previousScroll.scrollTop,
-      nearBottom:!composerFocused&&previousScroll.scrollHeight-previousScroll.scrollTop-previousScroll.clientHeight<90
+      nearBottom:!composerFocused&&!String(previousInput&&previousInput.value||"").trim()&&previousScroll.scrollHeight-previousScroll.scrollTop-previousScroll.clientHeight<90
     }:null;
     const subtitle=conversationSubtitleMarkup(chat);
     const pinned = chat.pinnedMessage ? "<div class='pinned-banner'>" + icon("pin") + "<div class='pinned-copy'><strong>Pinned message</strong><span>" + esc(chat.pinnedMessage.text) + "</span></div><button class='icon-button' data-action='pinned-menu' aria-label='Pinned messages'>" + icon("more") + "</button></div>" : "";
@@ -709,7 +736,7 @@
       else sc.scrollTop=sc.scrollHeight;
     });
   }
-  function screenHeader(title,extra) { return "<header class='screen-header'><button class='icon-button mobile-only' data-action='back-to-list' aria-label='Back'>" + icon("back") + "</button><h2>" + esc(title) + "</h2>" + (extra||"") + "</header>"; }
+  function screenHeader(title,extra,backAction) { return "<header class='screen-header'><button class='icon-button mobile-only' data-action='" + esc(backAction||"back-to-list") + "' aria-label='Back'>" + icon("back") + "</button><h2>" + esc(title) + "</h2>" + (extra||"") + "</header>"; }
   function settingRow(iconName,title,sub,action) { return "<button class='setting-row' data-action='" + esc(action||"not-ready") + "'><span class='row-icon'>" + icon(iconName) + "</span><span class='setting-copy'><span class='setting-title'>" + esc(title) + "</span><span class='setting-subtitle'>" + esc(sub) + "</span></span><span class='end-icon'>" + icon("chevron") + "</span></button>"; }
   function renderProfile() {
     const p=state.profile;
@@ -1235,7 +1262,7 @@
       openDialog("Delete local demo account","<p class='screen-description'>This removes this local demo account and its browser-stored chat state only. It does not delete a Supabase account.</p>","<button class='secondary-button' data-action='close-dialog'>Cancel</button><button class='danger-button' data-dialog-action='delete-local-account'>Delete local account</button>");return;
     }
     if(["Last seen and online","Profile photo","About","Status","Groups"].includes(title) && settingsTab==="privacy"){
-      const values=["Everyone","My contacts","My contacts except…","Nobody"];
+      const values=["Everyone","My contacts","Nobody"];
       const options=values.map(value=>"<button class='setting-row' data-dialog-action='save-setting-choice' data-setting-name='"+esc(title)+"' data-setting-value='"+esc(value)+"'><span class='setting-copy'><span class='setting-title'>"+esc(value)+"</span></span>"+icon((state.settings.privacy||{})[title]===value?"check":"circle")+"</button>").join("");
       openDialog(title,options,"<button class='secondary-button' data-action='close-dialog'>Close</button>");return;
     }
@@ -1356,10 +1383,16 @@
         "<button class='wa-profile-field' data-action='change-profile-photo'><span><small>Profile photo</small><strong>Change or upload photo</strong></span>"+icon("image")+"</button></div>"+
         "<p class='wa-profile-helper'>Your profile changes are saved to your account and shared with contacts in this app.</p></section>";
     }
+    if(settingsTab==="privacy")content+="<p class='settings-privacy-note'>Visibility choices are saved on this device. Profile photo, About, Status and online visibility are not yet enforced by the server, so do not rely on them to hide account information.</p>";
     content+="<div class='section-card'>"+options.map(opt=>{
       let side="";
       const settingMap={"Read receipts":"readReceipts","Keep chats archived":"keepArchived","Enter is send":"enterToSend","Media visibility":"mediaVisibility","Reduce motion":"reduceMotion","Keyboard navigation":"keyboardNav","High contrast":"highContrast","Spell check":"spellcheck","Reaction notifications":"reactionNotifications","Security notifications":"securityNotifications","Messages":"messageNotifications","Groups":"groupNotifications","Calls":"callNotifications"};
-      if(opt[1]==="App lock")side="<span class='setting-side-label'>"+(hasAppPinConfigured()?"On · Change":"Off · Set up")+"</span>";
+      const privacySettingNames=["Last seen and online","Profile photo","About","Status","Groups"];
+      if(settingsTab==="privacy"&&privacySettingNames.includes(opt[1])){
+        const saved=(state.settings.privacy||{})[opt[1]];
+        side="<span class='setting-side-label'>"+esc(saved||opt[3]||"My contacts")+"</span>";
+      }
+      else if(opt[1]==="App lock")side="<span class='setting-side-label'>"+(hasAppPinConfigured()?"On · Change":"Off · Set up")+"</span>";
       else if(opt[3]==="toggle" || settingMap[opt[1]]) {const key=settingMap[opt[1]]||opt[1];const on=!!state.settings[key];side="<button class='toggle "+(on?"on":"")+"' data-setting='"+esc(key)+"' aria-pressed='"+(on?"true":"false")+"' aria-label='Toggle "+esc(opt[1])+"'></button>";}
       else if(opt[3]==="toggle-theme")side="<button class='toggle "+(state.settings.dark?"on":"")+"' data-setting='dark' aria-pressed='"+(state.settings.dark?"true":"false")+"' aria-label='Toggle dark mode'></button>";
       else if(opt[3]==="wallpaper")side="<button class='secondary-button' data-action='wallpaper'>Change</button>";
@@ -1369,14 +1402,22 @@
       else if(opt[3]==="ringer"){const ringtone=window.WhatsAppCalls&&window.WhatsAppCalls.getRingtoneInfo?window.WhatsAppCalls.getRingtoneInfo():null;side="<span class='setting-side-label'>"+esc(ringtone&&ringtone.name||"Built-in loud ringtone")+" · "+Number(ringtone&&ringtone.volume||300)+"%</span>";}
       else if(opt[3]==="call-test")side="<span class='setting-side-label'>Test now</span>";
       else side="<span class='setting-side-label'>"+esc(opt[3]||"")+"</span>";
-      return "<div class='setting-option' data-setting-option='"+esc(opt[1])+"' role='button' tabindex='0'><span class='row-icon'>"+icon(opt[0])+"</span><div class='setting-option-copy'><strong>"+esc(opt[1])+"</strong><span>"+esc(opt[2])+"</span></div>"+side+"</div>";
+      return "<div class='setting-option' data-setting-option='"+esc(opt[1])+"' role='button' tabindex='0' aria-haspopup='"+(settingsTab==="privacy"&&privacySettingNames.includes(opt[1])?"dialog":"false")+"'><span class='row-icon'>"+icon(opt[0])+"</span><div class='setting-option-copy'><strong>"+esc(opt[1])+"</strong><span>"+esc(opt[2])+"</span></div>"+side+"</div>";
     }).join("")+"</div><p class='screen-description'>"+(currentUser&&currentUser.isSupabase?"Appearance and legacy privacy options are local preferences. Account profile changes, accepted contacts, groups and text messages use Supabase. Some older screens remain previews.":"Settings here change the local demo interface only. They do not change a remote account or device settings.")+"</p>";
     return "<div class='settings-detail-header'><h3>"+esc(tab[2])+"</h3></div><div class='settings-detail-content'>"+content+"</div>";
   }
   function renderSettings() {
     const matched=settingsTabs.filter(t=>(t[2]+" "+t[0]).toLowerCase().includes(settingsQuery.toLowerCase()));
-    main.innerHTML="<section class='settings-layout'><aside class='settings-list'><div class='settings-list-header'><h2>Settings</h2><label class='settings-search'>"+icon("search")+"<input id='settings-search' placeholder='Search settings' value='"+esc(settingsQuery)+"' aria-label='Search settings'></label></div>"+matched.map(t=>"<button class='settings-nav-item"+(t[0]===settingsTab?" active":"")+"' data-setting-tab='"+esc(t[0])+"'>"+icon(t[1])+"<span>"+esc(t[2])+"</span></button>").join("")+"<button class='settings-nav-item' data-action='profile'>"+icon("users")+"<span>Profile</span></button></aside><div class='settings-detail'>"+renderSettingsDetail()+"</div></section>";
+    const categoryOptions=matched.map(item=>"<option value='"+esc(item[0])+"' "+(item[0]===settingsTab?"selected":"")+">"+esc(item[2])+"</option>").join("");
+    main.innerHTML="<section class='settings-layout'><div class='settings-mobile-nav'><label for='settings-category-select'>Settings category</label><select id='settings-category-select'>"+categoryOptions+"</select></div><aside class='settings-list'><div class='settings-list-header'><h2>Settings</h2><label class='settings-search'>"+icon("search")+"<input id='settings-search' placeholder='Search settings' value='"+esc(settingsQuery)+"' aria-label='Search settings'></label></div>"+matched.map(t=>"<button class='settings-nav-item"+(t[0]===settingsTab?" active":"")+"' data-setting-tab='"+esc(t[0])+"' "+(t[0]===settingsTab?"aria-current='page'":"")+">"+icon(t[1])+"<span>"+esc(t[2])+"</span></button>").join("")+"</aside><div class='settings-detail'>"+renderSettingsDetail()+"</div></section>";
   }
+  document.addEventListener("change",event=>{
+    const target=event.target;
+    if(target&&target.id==="settings-category-select"){
+      settingsTab=target.value;
+      renderSettings();
+    }
+  });
   window.addEventListener("wa-native-update-state",()=>{
     if(view==="settings"&&settingsTab==="updates")renderSettings();
   });
@@ -1543,7 +1584,8 @@
   }
 
   function renderBasic(title,rows,desc,kind) {
-    main.innerHTML="<section class='section-screen'>"+screenHeader(title)+"<div class='screen-content'><p class='screen-description'>"+esc(desc)+"</p><div class='section-card'>"+(rows.length?rows.map(chat=>"<button class='setting-row' data-chat-id='"+esc(chat.id)+"'>"+avatarHTML(chat)+"<span class='setting-copy'><span class='setting-title'>"+esc(chat.name)+"</span><span class='setting-subtitle'>"+esc(chat.preview||chat.username||"")+"</span></span><span class='end-icon'>"+icon(kind||"chevron")+"</span></button>").join(""):"<div class='empty-state'>Nothing to show here yet.</div>")+"</div></div></section>";
+    const backAction=title==="Archived"||title==="Locked chats"?"back-to-chats":"back-to-list";
+    main.innerHTML="<section class='section-screen'>"+screenHeader(title,null,backAction)+"<div class='screen-content'><p class='screen-description'>"+esc(desc)+"</p><div class='section-card'>"+(rows.length?rows.map(chat=>"<button class='setting-row' data-chat-id='"+esc(chat.id)+"'>"+avatarHTML(chat)+"<span class='setting-copy'><span class='setting-title'>"+esc(chat.name)+"</span><span class='setting-subtitle'>"+esc(chat.preview||chat.username||"")+"</span></span><span class='end-icon'>"+icon(kind||"chevron")+"</span></button>").join(""):"<div class='empty-state'>Nothing to show here yet.</div>")+"</div></div></section>";
   }
   let lastMainViewSignature = "";
   function renderMain() {
@@ -1580,6 +1622,8 @@
   function applySettings() {
     if(!state)return;
     const darkTheme=!!state.settings.dark;
+    const accentColors={Green:"#008069",Blue:"#1677d2",Purple:"#7952b3",Teal:"#008c8c"};
+    document.documentElement.style.setProperty("--wa-accent",accentColors[state.settings.accent]||accentColors.Green);
     app.classList.toggle("theme-dark",darkTheme);
     document.documentElement.classList.toggle("theme-dark",darkTheme);
     if(document.body)document.body.classList.toggle("theme-dark",darkTheme);
@@ -1618,7 +1662,9 @@
     saveState();
   }
   function returnToChatList() {
-    const destination = ["chats","archived","locked"].includes(chatListReturnView) ? chatListReturnView : "chats";
+    const destination = selectedChatId===null&&["archived","locked"].includes(view)
+      ? "chats"
+      : (["chats","archived","locked"].includes(chatListReturnView)?chatListReturnView:"chats");
     if (selectedChatId !== null && window.history && window.history.state && window.history.state.waConversation) {
       window.history.back();
       return;
@@ -2234,6 +2280,7 @@ function openSharedItemsDialog(chat,kind) {
     if(action==="sidebar-menu"||action==="row-menu"||action==="chat-menu"||action==="call-menu"||action==="attachment"||action==="emoji"||action==="more-lists"||action==="search-filters"||action==="pinned-menu"||action==="message-menu"){actionMenu(el,action);return;}
     if(action==="close-dialog"){closeDialog();return;}
     if(action==="back-to-list"){returnToChatList();return;}
+    if(action==="back-to-chats"){setView("chats");return;}
     if(action==="back-to-chat"){view="chats";renderMain();updateMobile();return;}
     if(action==="edit-profile"){editProfileDialog();return;}
     if(action==="edit-about"){editAboutDialog();return;}
@@ -2512,8 +2559,13 @@ function openSharedItemsDialog(chat,kind) {
         return;
       }
       if(action==="save-setting-choice"){
-        state.settings.privacy=state.settings.privacy||{};state.settings.privacy[t.dataset.settingName]=t.dataset.settingValue;
-        saveState();closeDialog();renderSettings();toast("Privacy preference saved locally.");return;
+        state.settings.privacy=state.settings.privacy||{};
+        state.settings.privacy[t.dataset.settingName]=t.dataset.settingValue;
+        saveState();closeDialog();renderSettings();
+        toast(t.dataset.settingName==="Profile photo"
+          ?"Profile photo preference saved on this device. Server-side photo visibility is not enforced yet."
+          :"Privacy preference saved on this device.");
+        return;
       }
       if(action==="save-language"){
         state.settings.language=t.dataset.language;saveState();closeDialog();renderSettings();toast("Language preference saved. Interface labels remain in English where translations are unavailable.");return;
@@ -2523,7 +2575,7 @@ function openSharedItemsDialog(chat,kind) {
         saveState();closeDialog();renderSettings();toast("Media auto-download preference saved.");return;
       }
       if(action==="save-accent"){
-        state.settings.accent=t.dataset.accentName;document.documentElement.style.setProperty("--green",t.dataset.accentColor);saveState();closeDialog();renderSettings();toast("Accent color changed.");return;
+        state.settings.accent=t.dataset.accentName;saveState();closeDialog();applySettings();renderSettings();toast("Accent color changed.");return;
       }
       if(action==="save-contact-about"){
         const c=findChat(t.dataset.chatId);if(c){c.about=$("#contact-about").value.trim();saveState();closeDialog();renderMain();toast("Contact details updated in demo.");}return;
