@@ -49,10 +49,7 @@
   ];
   const settingDescriptions = {
     account:[
-      ["key","Security notifications","Get notified when security codes change.","toggle"],
-      ["shield","Two-step verification","Add an extra layer of security to your account.","button"],
-      ["phone","Change number","Change the phone number linked to your account.","button"],
-      ["database","Request account info","Request a report of your account information.","button"],
+      ["database","Request account info","Download a copy of the account details and chat data currently loaded on this device.","button"],
       ["log-out","Log out","Sign out on this device.","button"]
     ],
     privacy:[
@@ -63,12 +60,10 @@
       ["checks","Read receipts","Show read receipts in one-to-one chats.","toggle"],
       ["users","Groups","Choose who can add you to groups.","My contacts"],
       ["lock","App lock","Require a four-digit PIN when WhatsApp opens or returns to the foreground.","button"],
-      ["clock","Disappearing messages","Set a default message timer.","Off"]
+      ["clock","Disappearing messages","Choose a timer for the conversation you currently have open.","Off"]
     ],
     chats:[
-      ["archive","Keep chats archived","Archived chats stay archived when new messages arrive.","toggle"],
       ["database","Chat backup","Download the conversations and profile loaded in this app.","button"],
-      ["image","Media visibility","Show downloaded media in your device gallery.","toggle"],
       ["keyboard","Enter is send","Press Enter to send messages.","toggle"]
     ],
     notifications:[
@@ -76,8 +71,7 @@
       ["users","Groups","Show device notifications for group messages.","toggle"],
       ["phone","Calls","Show device notifications for incoming calls.","toggle"],
       ["phone","Test call alert","Send a background call alert to check notification sound and vibration.","call-test"],
-      ["phone","Ringtone","Choose a built-in tone or select an MP3 for incoming calls.","ringer"],
-      ["sparkles","Reaction notifications","Show notifications when someone reacts to messages.","toggle"]
+      ["phone","Ringtone","Choose a built-in tone or select an MP3 for incoming calls.","ringer"]
     ],
     personalization:[
       ["palette","Theme","Choose light or dark appearance.","toggle-theme"],
@@ -85,10 +79,9 @@
       ["sparkles","Accent color","WhatsApp green accent theme.","Green"]
     ],
     storage:[
-      ["database","Manage storage","Review storage for this app.","button"],
-      ["image","Manage media","Manage media shared in your account's conversations.","button"],
-      ["download","Media auto-download","Choose when media should download.","button"],
-      ["database","Network usage","Network usage details are not available here.","button"]
+      ["database","Manage storage","Review the size of data currently loaded on this device.","button"],
+      ["image","Manage media","Review media references in your loaded conversations.","button"],
+      ["database","Network status","Check whether this device is connected.","button"]
     ],
     accessibility:[
       ["help","Reduce motion","Limit interface animations.","toggle"],
@@ -96,10 +89,7 @@
       ["palette","High contrast","Improve contrast in the interface.","toggle"],
       ["spellcheck","Spell check","Use your browser's spell-check while typing.","toggle"]
     ],
-    language:[
-      ["globe","App language","Language used in this preview.","English"],
-      ["globe","Spell check","Browser spell-check while typing.","toggle"]
-    ],
+    language:[],
     help:[
       ["help","Help center","Browse common questions.","button"],
       ["phone","Contact us","Open the project support and issue tracker.","button"],
@@ -1224,7 +1214,7 @@
     if(title==="Test call alert"){void testCallAlert();return;}
     if(title==="Ringtone"){openRingtoneDialog();return;}
     if(title==="Theme"){state.settings.dark=!state.settings.dark;saveState();applySettings();renderSettings();toast("Theme updated.");return;}
-    const settingByTitle={"Read receipts":"readReceipts","Keep chats archived":"keepArchived","Enter is send":"enterToSend","Media visibility":"mediaVisibility","Reduce motion":"reduceMotion","Keyboard navigation":"keyboardNav","High contrast":"highContrast","Spell check":"spellcheck","Reaction notifications":"reactionNotifications","Security notifications":"securityNotifications","Messages":"messageNotifications","Groups":"groupNotifications","Calls":"callNotifications"};
+    const settingByTitle={"Read receipts":"readReceipts","Enter is send":"enterToSend","Reduce motion":"reduceMotion","Keyboard navigation":"keyboardNav","High contrast":"highContrast","Spell check":"spellcheck","Messages":"messageNotifications","Groups":"groupNotifications","Calls":"callNotifications"};
     if(settingByTitle[title]){
       const key=settingByTitle[title];
       state.settings[key]=!state.settings[key];
@@ -1242,13 +1232,13 @@
       downloadLocalJson(title==="Chat backup"?"whatsapp-demo-chat-backup.json":"whatsapp-demo-account-info.json",title==="Chat backup"?{profile:state.profile,chats:state.chats,requests:state.requests,settings:state.settings}:{profile:state.profile,account:{username:currentUser.username,phone:currentUser.phone,createdAt:currentUser.createdAt},localDataOnly:true});
       toast("Local JSON export downloaded.");return;
     }
-    if(title==="Manage storage"||title==="Manage media"||title==="Network usage"){
+    if(title==="Manage storage"||title==="Manage media"||title==="Network status"){
       const size=new Blob([JSON.stringify(state)]).size;
       const mediaCount=state.chats.reduce((sum,c)=>sum+(c.attachments||[]).length+(c.messages||[]).filter(m=>m.attachmentPath||m.attachmentId).length,0);
-      const message=title==="Network usage"
-        ?"Connection: "+(navigator.onLine?"Online":"Offline")+". The app does not currently measure total network bytes."
+      const message=title==="Network status"
+        ?"Connection: "+(navigator.onLine?"Online":"Offline")+". Total network usage is not measured by this app."
         :title==="Manage media"
-          ?"Media references in loaded chats: "+mediaCount+". Private server attachments remain in Supabase Storage; this screen does not delete remote media."
+          ?"Media references in loaded chats: "+mediaCount+". Private server attachments remain in Supabase Storage; this screen only reviews loaded references."
           :"Estimated currently loaded app data: "+Math.round(size/1024)+" KB. This is an in-memory estimate, not a Supabase storage quota.";
       openDialog(title,"<p class='screen-description'>"+esc(message)+"</p>","<button class='secondary-button' data-action='close-dialog'>Close</button>");return;
     }
@@ -1256,14 +1246,16 @@
       openDialog("Change custom number","<p class='screen-description'>Choose a unique in-app ID. It is not a real phone number.</p><div class='dialog-field'><label for='new-custom-number'>Custom number after +990</label><input id='new-custom-number' inputmode='numeric' value='"+esc(state.profile.phone.replace("+990 ",""))+"'></div>","<button class='secondary-button' data-action='close-dialog'>Cancel</button><button class='primary-button' data-dialog-action='save-custom-number'>Save number</button>");return;
     }
     if(title==="Two-step verification"){
-      openDialog(title,"<p class='screen-description'>Create a local six-digit demo PIN. It is saved only in this browser and does not protect a real account.</p><div class='dialog-field'><label for='two-step-pin'>Six-digit PIN</label><input id='two-step-pin' inputmode='numeric' maxlength='6' placeholder='••••••'></div>","<button class='secondary-button' data-action='close-dialog'>Cancel</button><button class='primary-button' data-dialog-action='save-two-step'>Save PIN</button>");return;
+      openDialog(title,"<p class='screen-description'>This app does not provide server-enforced two-step verification. A local demo PIN would not protect your account.</p>","<button class='secondary-button' data-action='close-dialog'>Close</button>");return;
     }
     if(title==="Delete account"){
       openDialog("Delete local demo account","<p class='screen-description'>This removes this local demo account and its browser-stored chat state only. It does not delete a Supabase account.</p>","<button class='secondary-button' data-action='close-dialog'>Cancel</button><button class='danger-button' data-dialog-action='delete-local-account'>Delete local account</button>");return;
     }
     if(["Last seen and online","Profile photo","About","Status","Groups"].includes(title) && settingsTab==="privacy"){
       const values=["Everyone","My contacts","Nobody"];
-      const options=values.map(value=>"<button class='setting-row' data-dialog-action='save-setting-choice' data-setting-name='"+esc(title)+"' data-setting-value='"+esc(value)+"'><span class='setting-copy'><span class='setting-title'>"+esc(value)+"</span></span>"+icon((state.settings.privacy||{})[title]===value?"check":"circle")+"</button>").join("");
+      const defaults={"Last seen and online":"Everyone","Profile photo":"My contacts","About":"Everyone","Status":"My contacts","Groups":"My contacts"};
+      const selected=(state.settings.privacy||{})[title]||defaults[title]||"My contacts";
+      const options=values.map(value=>"<button type='button' class='setting-row' data-dialog-action='save-setting-choice' data-setting-name='"+esc(title)+"' data-setting-value='"+esc(value)+"' aria-pressed='"+(selected===value?"true":"false")+"'><span class='setting-copy'><span class='setting-title'>"+esc(value)+"</span></span>"+icon(selected===value?"check":"circle")+"</button>").join("");
       openDialog(title,options,"<button class='secondary-button' data-action='close-dialog'>Close</button>");return;
     }
     if(title==="App language"){
@@ -1301,7 +1293,7 @@
     }
     if(title==="Wallpaper"){chooseWallpaperDialog();return;}
     if(title==="Spell check"){state.settings.spellcheck=!state.settings.spellcheck;saveState();applySettings();renderSettings();toast("Spell check "+(state.settings.spellcheck?"enabled":"disabled")+".");return;}
-    if(title==="Security notifications"){state.settings.securityNotifications=!state.settings.securityNotifications;saveState();renderSettings();toast("Security notification preference saved.");return;}
+    if(title==="Security notifications"){toast("Security-code change alerts are not currently supported.");return;}
     if(title==="Disappearing messages"){const chat=currentChat();if(chat){handleAction("disappearing",{});return;}openDialog("Disappearing messages","<p class='screen-description'>Open a conversation first to choose its disappearing-message timer.</p>","<button class='secondary-button' data-action='close-dialog'>Close</button>");return;}
     if(title==="Two-step verification"){
       openDialog(title,"<p class='screen-description'>This app does not yet provide server-enforced two-step verification. A browser-only PIN is not account security, so this control does not claim to protect your account.</p>","<button class='secondary-button' data-action='close-dialog'>Close</button>");return;
@@ -1386,7 +1378,7 @@
     if(settingsTab==="privacy")content+="<p class='settings-privacy-note'>Visibility choices are saved on this device. Profile photo, About, Status and online visibility are not yet enforced by the server, so do not rely on them to hide account information.</p>";
     content+="<div class='section-card'>"+options.map(opt=>{
       let side="";
-      const settingMap={"Read receipts":"readReceipts","Keep chats archived":"keepArchived","Enter is send":"enterToSend","Media visibility":"mediaVisibility","Reduce motion":"reduceMotion","Keyboard navigation":"keyboardNav","High contrast":"highContrast","Spell check":"spellcheck","Reaction notifications":"reactionNotifications","Security notifications":"securityNotifications","Messages":"messageNotifications","Groups":"groupNotifications","Calls":"callNotifications"};
+      const settingMap={"Read receipts":"readReceipts","Enter is send":"enterToSend","Reduce motion":"reduceMotion","Keyboard navigation":"keyboardNav","High contrast":"highContrast","Spell check":"spellcheck","Messages":"messageNotifications","Groups":"groupNotifications","Calls":"callNotifications"};
       const privacySettingNames=["Last seen and online","Profile photo","About","Status","Groups"];
       if(settingsTab==="privacy"&&privacySettingNames.includes(opt[1])){
         const saved=(state.settings.privacy||{})[opt[1]];
