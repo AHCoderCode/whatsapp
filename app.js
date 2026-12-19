@@ -114,7 +114,8 @@
   }
   function linkifyText(value) {
     const safe=esc(value);
-    return safe.replace(/(?:https?:\/\/|www\.)[^\s<]+/gi,match=>{
+    // Recognize explicit URLs, www links, and bare domains such as example.com/path.
+    return safe.replace(/(?:https?:\/\/|www\.)[^\s<]+|(?<![@\w.-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?:\/[^\s<]*)?/gi,match=>{
       let url=match,suffix="";
       while(/[.,!?;:)]$/.test(url)){suffix=url.slice(-1)+suffix;url=url.slice(0,-1);}
       if(!url)return match;
